@@ -55,13 +55,23 @@ export function CopyButton({
 }
 
 /** The copy button at the top right of a code block. */
-export function CodeCopyButton({ code }: { code: string }) {
+export function CodeCopyButton({
+  code,
+  alwaysVisible = false,
+}: {
+  code: string;
+  alwaysVisible?: boolean;
+}) {
   return (
     <CopyButton
       text={code}
       label={m.common_copy_code()}
       copiedLabel={m.common_code_copied()}
-      className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+      className={
+        alwaysVisible
+          ? "shrink-0"
+          : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+      }
     />
   );
 }

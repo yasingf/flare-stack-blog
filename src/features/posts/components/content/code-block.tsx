@@ -71,7 +71,7 @@ export const CodeBlock = memo(
             <button
               onClick={() => setIsCollapsed(false)}
               disabled={!isCollapsed}
-              className="pointer-events-auto flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-medium text-black/50 hover:text-black/70 dark:text-white/50 dark:hover:text-white/70 bg-black/5 hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10 transition-all active:scale-[0.98] backdrop-blur-md"
+              className="pointer-events-auto flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-medium text-muted-foreground hover:text-foreground bg-card hover:bg-muted border border-border transition-all active:scale-[0.98] backdrop-blur-md"
             >
               <ChevronDown size={16} />
               <span>{m.common_show_more()}</span>
@@ -126,20 +126,11 @@ export function CodeBlockFrame({
   return (
     <div className="relative group max-w-full my-6 not-prose">
       <div className="expressive-code relative rounded-xl border border-black/10 dark:border-white/10 bg-(--fuwari-code-bg) overflow-hidden transition-colors shadow-sm">
-        {/* Language Badge */}
-        <div
-          className={cn(
-            "absolute z-10 right-2 top-2 px-2 py-0.5",
-            "font-mono text-xs font-bold uppercase pointer-events-none transition-opacity duration-300",
-            "text-(--fuwari-primary) bg-(--fuwari-primary)/10 rounded-lg",
-            "group-hover:opacity-0",
-          )}
-        >
-          {displayLanguage}
-        </div>
-
-        <div className="absolute z-20 right-2 top-2">
-          <CodeCopyButton code={code} />
+        <div className="flex items-center justify-between gap-3 bg-muted/40 border-b border-border pl-5 pr-1.5 py-0.5">
+          <span className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground truncate">
+            {displayLanguage}
+          </span>
+          <CodeCopyButton code={code} alwaysVisible />
         </div>
 
         {children}

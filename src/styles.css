@@ -520,6 +520,14 @@
   scroll-margin-top: 5rem;
 }
 
+#post-content .anchor {
+  @apply inline-block ms-1.5 text-accent font-normal no-underline select-none;
+}
+
+#post-content .anchor:is(:hover, :focus-visible) {
+  @apply text-foreground underline;
+}
+
 #post-content pre code {
   font-family: "JetBrains Mono Variable", var(--font-mono);
 }
