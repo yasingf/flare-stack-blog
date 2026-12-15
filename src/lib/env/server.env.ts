@@ -13,6 +13,7 @@ const serverEnvSchema = z.object({
   GITHUB_CLIENT_ID: z.string(),
   GITHUB_CLIENT_SECRET: z.string(),
   DOMAIN: domainSchema,
+  INDEXNOW_KEY: z.string().optional(),
   ENVIRONMENT: z.enum(["dev", "prod", "test"]).optional(),
   GOATCOUNTER_SITE: z.string().optional(),
   GOATCOUNTER_API_TOKEN: z.string().optional(),

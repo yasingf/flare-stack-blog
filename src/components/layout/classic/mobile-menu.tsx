@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { m } from "@/paraglide/messages";
 import { Link, useLocation } from "@tanstack/react-router";
 import { LogOut, UserIcon, X } from "lucide-react";
 import type { NavOption, UserInfo } from "@/components/layout/layout-props";
@@ -19,6 +21,14 @@ export function MobileMenu({
   user,
   logout,
 }: MobileMenuProps) {
+  useEffect(() => {
+    if (!isOpen) return;
+    function handleKey(event: KeyboardEvent) {
+      if (event.key === "Escape") onClose();
+    }
+    document.addEventListener("keydown", handleKey);
+    return () => document.removeEventListener("keydown", handleKey);
+  }, [isOpen, onClose]);
   const blogConfig = useClassicConfig();
   const pathname = useLocation({ select: (location) => location.pathname });
   return (
@@ -47,7 +57,7 @@ export function MobileMenu({
 
       {/* Content Container */}
       <div
-        className={`relative h-full w-full flex flex-col p-8 md:p-20 ${
+        className={`relative h-full w-full flex flex-col overflow-y-auto overscroll-contain p-8 md:p-20 [@media(max-height:540px)]:p-5 ${
           isOpen ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
         }`}
         style={{
@@ -66,6 +76,7 @@ export function MobileMenu({
             variant="plain"
             size="sm"
             onClick={onClose}
+            aria-label={m.common_close()}
             className="w-12 h-12 rounded-full text-muted-foreground hover:text-foreground hover:bg-transparent transition-all"
           >
             <X size={24} strokeWidth={1.5} />
@@ -73,7 +84,7 @@ export function MobileMenu({
         </div>
 
         {/* Links: Terminal Style */}
-        <nav className="flex-1 flex flex-col justify-center space-y-6 md:space-y-8 font-mono">
+        <nav className="flex-1 flex flex-col justify-center space-y-6 md:space-y-8 font-mono [@media(max-height:540px)]:space-y-3">
           {navOptions.map((item, idx) => (
             <a
               key={item.id}
@@ -105,7 +116,7 @@ export function MobileMenu({
                     >
                       &gt;_
                     </span>
-                    <span className="text-3xl md:text-5xl font-bold tracking-tight text-muted-foreground transition-all duration-[350ms] ease-[cubic-bezier(0.25,0.1,0.25,1)] group-hover:text-foreground group-hover:translate-x-2">
+                    <span className="text-3xl md:text-5xl [@media(max-height:540px)]:text-xl font-bold tracking-tight text-muted-foreground transition-all duration-[350ms] ease-[cubic-bezier(0.25,0.1,0.25,1)] group-hover:text-foreground group-hover:translate-x-2">
                       {item.label}
                       {isActive && (
                         <span className="animate-pulse ml-2 inline-block w-3 h-8 bg-accent -mb-1 align-middle" />

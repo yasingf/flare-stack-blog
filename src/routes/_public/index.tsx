@@ -4,13 +4,11 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { z } from "zod";
 import { getHomeBackgroundPreloadImages } from "@/components/layout/preload-images";
 import { siteDomainQuery } from "@/features/config/queries";
-import {
-  HomePage,
-  POPULAR_POSTS_LIMIT,
-} from "@/features/posts/components/home-page";
+import { HomePage } from "@/features/posts/components/home-page";
 import { HomePageSkeleton } from "@/features/posts/components/home-page-skeleton";
-import { popularPostsQuery, homePostsQuery } from "@/features/posts/queries";
-import { buildCanonicalUrl, canonicalLink } from "@/lib/seo";
+import { homePostsQuery } from "@/features/posts/queries";
+import { buildCanonicalUrl, publicPageHead } from "@/lib/seo";
+import { m } from "@/paraglide/messages";
 
 export const Route = createFileRoute("/_public/")({
   validateSearch: z.object({
@@ -28,9 +26,6 @@ export const Route = createFileRoute("/_public/")({
       context.queryClient.ensureQueryData(homePostsQuery(deps.page)),
       context.queryClient.ensureQueryData(siteDomainQuery),
       context.queryClient.ensureQueryData(orpc.publicStats.queryOptions()),
-      context.queryClient.ensureQueryData(
-        popularPostsQuery(POPULAR_POSTS_LIMIT),
-      ),
     ]);
 
     if (posts.page !== deps.page) {
@@ -40,23 +35,32 @@ export const Route = createFileRoute("/_public/")({
         replace: true,
       });
     }
+    const site = context.siteConfig.title;
+    const pageLabel =
+      posts.page > 1 ? m.seo_page_number({ page: posts.page }) : "";
     return {
+      title: [site, m.seo_home_title(), pageLabel].filter(Boolean).join(" · "),
+      description: m.seo_home_desc({ site }),
       canonicalHref: buildCanonicalUrl(domain, "/", {
         page: posts.page === 1 ? undefined : String(posts.page),
       }),
       preloadImages: getHomeBackgroundPreloadImages(context.siteConfig),
     };
   },
-  head: ({ loaderData }) => ({
-    links: [
-      canonicalLink(loaderData?.canonicalHref ?? "/"),
-      ...(loaderData?.preloadImages ?? []).map((href) => ({
-        rel: "preload" as const,
-        as: "image",
-        href,
-      })),
-    ],
-  }),
+  head: ({ loaderData }) => {
+    const head = publicPageHead(loaderData);
+    return {
+      ...head,
+      links: [
+        ...head.links,
+        ...(loaderData?.preloadImages ?? []).map((href) => ({
+          rel: "preload" as const,
+          as: "image",
+          href,
+        })),
+      ],
+    };
+  },
   pendingComponent: HomePageSkeleton,
   component: HomeRoute,
 });
@@ -65,14 +69,10 @@ function HomeRoute() {
   const { data: stats } = useSuspenseQuery(orpc.publicStats.queryOptions());
   const { page = 1 } = Route.useSearch();
   const { data } = useSuspenseQuery(homePostsQuery(page));
-  const { data: popularPosts } = useSuspenseQuery(
-    popularPostsQuery(POPULAR_POSTS_LIMIT),
-  );
   return (
     <HomePage
       {...stats}
       posts={data.items}
-      popularPosts={popularPosts}
       page={data.page}
       totalPages={data.totalPages}
     />

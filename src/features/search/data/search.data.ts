@@ -55,13 +55,20 @@ export async function replaceSearchDocuments(
   db: DB,
   documents: Array<SearchDocumentRow & { tokens: string }>,
 ) {
-  await db.delete(SearchDocumentsTable);
+  const inserts = [];
   for (let i = 0; i < documents.length; i += INSERT_BATCH) {
-    await db
-      .insert(SearchDocumentsTable)
-      .values(documents.slice(i, i + INSERT_BATCH));
+    inserts.push(
+      db
+        .insert(SearchDocumentsTable)
+        .values(documents.slice(i, i + INSERT_BATCH)),
+    );
   }
-  await bumpSearchIndexVersion(db);
+  // D1 rolls the batch back on failure. Readers never see a partially rebuilt index.
+  await db.batch([
+    db.delete(SearchDocumentsTable),
+    ...inserts,
+    bumpSearchIndexVersion(db),
+  ]);
 }
 
 export async function matchSearchDocuments(
@@ -106,9 +113,9 @@ export async function readSearchIndexVersion(db: DB) {
   return row?.version ?? "0";
 }
 
-async function bumpSearchIndexVersion(db: DB) {
+function bumpSearchIndexVersion(db: DB) {
   const version = Date.now().toString();
-  await db
+  return db
     .insert(SearchIndexMetaTable)
     .values({ id: 1, version })
     .onConflictDoUpdate({

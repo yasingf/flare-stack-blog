@@ -1,3 +1,5 @@
+import { siteDomainQuery } from "@/features/config/queries";
+import { buildCanonicalUrl, publicPageHead } from "@/lib/seo";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   Link,
@@ -34,6 +36,14 @@ const PAGE_SIZE_KEY = "guitar-tabs-page-size";
 const DEFAULT_PAGE_SIZE = 20;
 const PAGE_SIZE_OPTIONS = [12, 20, 30, 50];
 
+function savePreference(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Keep the selection for this visit.
+  }
+}
+
 function getSavedViewMode(): ViewMode {
   if (typeof window === "undefined") return "list";
   const saved = localStorage.getItem(VIEW_MODE_KEY);
@@ -55,8 +65,12 @@ function getSavedPageSize(): number {
 export const Route = createFileRoute("/_public/guitar-tabs")({
   validateSearch: z.object({
     search: z.string().optional(),
-    page: z.number().optional(),
-    pageSize: z.number().optional(),
+    page: z.number().int().min(1).max(1_000_000).optional().catch(undefined),
+    pageSize: z
+      .number()
+      .refine((n) => PAGE_SIZE_OPTIONS.includes(n))
+      .optional()
+      .catch(undefined),
   }),
   component: GuitarTabsPage,
   loaderDeps: ({ search: { search, page, pageSize } }) => ({
@@ -70,24 +84,40 @@ export const Route = createFileRoute("/_public/guitar-tabs")({
     }
   },
   loader: async ({ context, deps }) => {
-    await context.queryClient.prefetchQuery(
-      guitarTabsQueryOptions(
-        deps.search,
-        deps.page ?? 1,
-        deps.pageSize ?? DEFAULT_PAGE_SIZE,
+    const page = deps.page ?? 1;
+    const [domain] = await Promise.all([
+      context.queryClient.ensureQueryData(siteDomainQuery),
+      context.queryClient.prefetchQuery(
+        guitarTabsQueryOptions(
+          deps.search,
+          page,
+          deps.pageSize ?? DEFAULT_PAGE_SIZE,
+        ),
       ),
-    );
+    ]);
     return {
-      title: "吉他谱",
-      description: "浏览和播放吉他谱收藏",
+      title: [
+        "互动吉他谱库｜Guitar Pro 在线看谱、试听与下载",
+        page > 1 && "第 " + page + " 页",
+        context.siteConfig.title,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      description:
+        "按歌名或歌手搜索吉他谱，在浏览器中打开 Guitar Pro 乐谱，查看曲速、音轨和谱面。选择想练的声部，调慢速度，打开节拍器反复练习难点，也可以进入详情页下载谱文件。",
+      canonicalHref: buildCanonicalUrl(domain, "/guitar-tabs", {
+        page: !deps.search && page > 1 ? String(page) : undefined,
+        pageSize:
+          !deps.search &&
+          page > 1 &&
+          deps.pageSize &&
+          deps.pageSize !== DEFAULT_PAGE_SIZE
+            ? String(deps.pageSize)
+            : undefined,
+      }),
     };
   },
-  head: ({ loaderData }) => ({
-    meta: [
-      { title: loaderData?.title },
-      { name: "description", content: loaderData?.description },
-    ],
-  }),
+  head: ({ loaderData }) => publicPageHead(loaderData),
 });
 
 function GuitarTabsPage() {
@@ -95,19 +125,31 @@ function GuitarTabsPage() {
   const navigate = useNavigate({ from: Route.fullPath });
 
   const [searchInput, setSearchInput] = useState(search || "");
-  const [viewMode, setViewMode] = useState<ViewMode>(getSavedViewMode);
+  const [viewMode, setViewMode] = useState<ViewMode>("list");
+  const [preferredSize, setPreferredSize] = useState(DEFAULT_PAGE_SIZE);
+  // The first render must match the server even with saved display preferences.
+  useEffect(() => {
+    try {
+      setViewMode(getSavedViewMode());
+      setPreferredSize(getSavedPageSize());
+    } catch {
+      // Storage may be disabled in private browsing.
+    }
+  }, []);
 
   const page = urlPage ?? 1;
-  const pageSize = urlPageSize ?? getSavedPageSize();
+  const pageSize =
+    urlPageSize ?? (page === 1 ? preferredSize : DEFAULT_PAGE_SIZE);
 
   const handleViewModeChange = useCallback((mode: ViewMode) => {
     setViewMode(mode);
-    localStorage.setItem(VIEW_MODE_KEY, mode);
+    savePreference(VIEW_MODE_KEY, mode);
   }, []);
 
   const handlePageSizeChange = useCallback(
     (size: number) => {
-      localStorage.setItem(PAGE_SIZE_KEY, String(size));
+      setPreferredSize(size);
+      savePreference(PAGE_SIZE_KEY, String(size));
       void navigate({
         search: (prev) => ({ ...prev, page: 1, pageSize: size }),
         replace: true,
@@ -141,12 +183,12 @@ function GuitarTabsPage() {
   const handlePageChange = useCallback(
     (newPage: number) => {
       void navigate({
-        search: (prev) => ({ ...prev, page: newPage }),
+        search: (prev) => ({ ...prev, page: newPage, pageSize }),
         replace: true,
       });
       window.scrollTo({ top: 0, behavior: "smooth" });
     },
-    [navigate],
+    [navigate, pageSize],
   );
 
   // ── 查看器状态 ──

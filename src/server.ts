@@ -8,6 +8,7 @@ import {
 } from "@/features/cache/workers-cache-policy";
 import { postPopularityService } from "@/features/post-popularity/service/post-popularity.service";
 import { getDb } from "@/lib/db";
+import { indexNowVerification } from "@/features/config/seo/indexnow";
 import { serverEnv } from "@/lib/env/server.env";
 import { handleQueueBatch } from "@/lib/queue/queue.handler";
 import { extractLocaleFromRequest } from "@/paraglide/runtime";
@@ -53,6 +54,9 @@ export class App extends WorkerEntrypoint<Env, AppProps> {
 
 export default {
   async fetch(request, env, ctx) {
+    const runtime = serverEnv(env);
+    const verification = indexNowVerification(request, runtime);
+    if (verification) return verification;
     const locale = extractLocaleFromRequest(request);
     const response = await ctx.exports
       .App({ props: { locale } })
@@ -63,7 +67,6 @@ export default {
           cacheKey: `/_build/${__BUILD_ID__}${workersCacheKey(request.url)}`,
         },
       });
-    const runtime = serverEnv(env);
     if (
       runtime.ENVIRONMENT === "dev" ||
       new URL(request.url).hostname !== runtime.DOMAIN

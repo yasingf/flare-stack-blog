@@ -44,7 +44,7 @@ export function SeoSection() {
   const [siteUrls, setSiteUrls] = useState<Array<SiteUrl>>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [lastSubmitResults, setLastSubmitResults] = useState<{
-    google?: { success: boolean; message: string };
+    indexNow?: { success: boolean; message: string };
     bing?: { success: boolean; message: string };
     baidu?: { success: boolean; message: string };
   } | null>(null);
@@ -98,23 +98,23 @@ export function SeoSection() {
       setLastSubmitResults(result);
 
       // 更新提交状态
-      const anySuccess = [result.google, result.bing, result.baidu].some(
+      const anySuccess = [result.indexNow, result.bing, result.baidu].some(
         (r) => r?.success,
       );
       setSiteUrls((prev) =>
         prev.map((u) =>
-          u.selected
+          selectedUrls.includes(u.url)
             ? { ...u, submitStatus: anySuccess ? "submitted" : "error" }
             : u,
         ),
       );
 
-      const successCount = [result.google, result.bing, result.baidu].filter(
+      const successCount = [result.indexNow, result.bing, result.baidu].filter(
         (r) => r?.success,
       ).length;
       if (successCount > 0) {
         toast.success(
-          `已成功提交 ${selectedUrls.length} 个 URL 至 ${successCount} 个搜索引擎`,
+          `已提交 ${selectedUrls.length} 个 URL，${successCount} 个接口已接收`,
         );
       } else {
         toast.error("提交失败，请检查 API 配置");
@@ -122,7 +122,9 @@ export function SeoSection() {
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "提交失败");
       setSiteUrls((prev) =>
-        prev.map((u) => (u.selected ? { ...u, submitStatus: "error" } : u)),
+        prev.map((u) =>
+          selectedUrls.includes(u.url) ? { ...u, submitStatus: "error" } : u,
+        ),
       );
     } finally {
       setIsSubmitting(false);
@@ -195,7 +197,7 @@ export function SeoSection() {
             API 密钥
           </h3>
           <p className="text-xs text-muted-foreground/60">
-            配置搜索引擎 API Key 以启用 URL 提交功能
+            服务器启用 IndexNow 后无需另填 Bing 密钥。
           </p>
         </div>
 
@@ -214,19 +216,27 @@ export function SeoSection() {
           />
         </div>
 
-        <div>
-          <label className="block text-xs font-medium text-muted-foreground mb-1.5">
-            Google Indexing API Key（Base64）
-          </label>
-          <textarea
-            {...register("seo.googleIndexingKey")}
-            placeholder="Service Account JSON Key → base64 编码后粘贴"
-            className="w-full h-20 px-3 py-2 rounded-lg border border-border/40 bg-muted/10 text-xs resize-none placeholder:text-muted-foreground/30 focus:outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/10 transition-all font-mono"
-          />
-          <p className="text-[10px] text-muted-foreground/40 mt-1">
-            Google Cloud → IAM → Service Accounts → 创建 JSON Key → base64 编码
-          </p>
-        </div>
+        <p className="text-sm text-muted-foreground">
+          Google 收录普通文章和曲谱时，请在
+          <a
+            className="underline"
+            href="https://search.google.com/search-console/sitemaps"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Search Console
+          </a>
+          提交{" "}
+          <a
+            className="underline"
+            href="/sitemap.xml"
+            target="_blank"
+            rel="noreferrer"
+          >
+            sitemap.xml
+          </a>
+          ，单页可使用网址检查请求编入索引。
+        </p>
       </section>
 
       {/* ── URL 批量提交 ── */}
@@ -237,7 +247,8 @@ export function SeoSection() {
               URL 提交
             </h3>
             <p className="text-xs text-muted-foreground/60">
-              自动加载网站所有页面，选择后一键提交到搜索引擎
+              仅显示公开页面。IndexNow 已覆盖
+              Bing，提交后由搜索引擎决定是否收录。
             </p>
           </div>
           <Button
@@ -388,11 +399,11 @@ export function SeoSection() {
             {/* 提交结果 */}
             {lastSubmitResults && (
               <div className="grid sm:grid-cols-3 gap-3 pt-2">
-                {lastSubmitResults.google && (
+                {lastSubmitResults.indexNow && (
                   <ResultCard
-                    label="Google"
-                    success={lastSubmitResults.google.success}
-                    message={lastSubmitResults.google.message}
+                    label="IndexNow"
+                    success={lastSubmitResults.indexNow.success}
+                    message={lastSubmitResults.indexNow.message}
                   />
                 )}
                 {lastSubmitResults.bing && (

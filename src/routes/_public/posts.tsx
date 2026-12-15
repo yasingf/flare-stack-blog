@@ -11,7 +11,6 @@ import {
   PostsPage,
 } from "@/features/posts/components/posts-page";
 import { PostsPageSkeleton } from "@/features/posts/components/posts-page-skeleton";
-import { categoriesQueryOptions } from "@/features/categories/queries";
 import { postsInfiniteQueryOptions } from "@/features/posts/queries";
 import {
   PostCategoryNameSchema,
@@ -19,7 +18,7 @@ import {
 } from "@/features/posts/schema/posts.schema";
 import { withTagFilter } from "@/features/posts/utils/post-public-search";
 import { tagsQueryOptions } from "@/features/tags/queries";
-import { buildCanonicalUrl, canonicalLink } from "@/lib/seo";
+import { buildCanonicalUrl, publicPageHead } from "@/lib/seo";
 import { m } from "@/paraglide/messages";
 
 export const Route = createFileRoute("/_public/posts")({
@@ -39,7 +38,7 @@ export const Route = createFileRoute("/_public/posts")({
     uncategorized: search.uncategorized,
   }),
   loader: async ({ context, deps }) => {
-    const [, , , domain, siteConfig] = await Promise.all([
+    const [, , domain, siteConfig] = await Promise.all([
       context.queryClient.prefetchInfiniteQuery(
         postsInfiniteQueryOptions({
           tagName: deps.tagName,
@@ -49,14 +48,23 @@ export const Route = createFileRoute("/_public/posts")({
         }),
       ),
       context.queryClient.prefetchQuery(tagsQueryOptions),
-      context.queryClient.prefetchQuery(categoriesQueryOptions),
       context.queryClient.ensureQueryData(siteDomainQuery),
       context.queryClient.ensureQueryData(siteConfigQuery),
     ]);
 
+    const filter = [
+      deps.tagName,
+      deps.categoryName,
+      deps.uncategorized && m.post_uncategorized(),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    const title = filter
+      ? [filter, m.posts_title()].join(" · ")
+      : m.seo_posts_title();
     return {
-      title: m.posts_title(),
-      description: siteConfig.description,
+      title: [title, siteConfig.title].join(" · "),
+      description: m.seo_posts_desc({ site: siteConfig.title }),
       canonicalHref: buildCanonicalUrl(domain, "/posts", {
         tagName: deps.tagName,
         categoryName: deps.categoryName,
@@ -64,18 +72,7 @@ export const Route = createFileRoute("/_public/posts")({
       }),
     };
   },
-  head: ({ loaderData }) => ({
-    meta: [
-      {
-        title: loaderData?.title,
-      },
-      {
-        name: "description",
-        content: loaderData?.description,
-      },
-    ],
-    links: [canonicalLink(loaderData?.canonicalHref ?? "/posts")],
-  }),
+  head: ({ loaderData }) => publicPageHead(loaderData),
 });
 
 function RouteComponent() {

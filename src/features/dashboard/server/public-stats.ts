@@ -1,4 +1,4 @@
-import { count, isNotNull } from "drizzle-orm";
+import { count, isNotNull, sql } from "drizzle-orm";
 import { publicProcedure } from "@/lib/orpc/procedure";
 import { PostsTable } from "@/lib/db/schema";
 import { getApprovedCount } from "@/features/media/data/guitar-tab-metadata.data";
@@ -9,7 +9,12 @@ export const publicStats = publicProcedure
   .handler(async ({ context }) => {
     const [posts, tags, totalGuitarTabs] = await Promise.all([
       context.db
-        .select({ total: count() })
+        .select({
+          total: count(),
+          latestPublishedAt: sql<
+            string | null
+          >`max(json_extract(${PostsTable.publicSnapshotJson}, '$.publishedAt'))`,
+        })
         .from(PostsTable)
         .where(isNotNull(PostsTable.publicSnapshotJson)),
       Tags.getPublicTags(context),
@@ -17,6 +22,7 @@ export const publicStats = publicProcedure
     ]);
     return {
       totalPosts: posts[0].total,
+      latestPublishedAt: posts[0].latestPublishedAt,
       totalTags: tags.length,
       totalGuitarTabs,
     };

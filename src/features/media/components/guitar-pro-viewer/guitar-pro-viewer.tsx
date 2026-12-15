@@ -2118,7 +2118,7 @@ export default function GuitarProViewer({
         {/* ════════════════════════════════════════════════
           底部播放控制栏
           ════════════════════════════════════════════════ */}
-        <div className="h-14 border-t border-border/20 flex items-center gap-1.5 px-3 shrink-0 bg-background/95 backdrop-blur-sm relative gp-viewer-content">
+        <div className="min-h-14 py-2 border-t border-border/20 flex flex-wrap items-center justify-center gap-1.5 px-3 shrink-0 bg-background/95 backdrop-blur-sm relative gp-viewer-content">
           {/* ── 播放 / 停止 ── */}
           <Button
             variant="plain"
@@ -2189,25 +2189,26 @@ export default function GuitarProViewer({
           <div className="w-px h-5 bg-border/20 mx-0.5" />
 
           {/* ── 时间 + 进度条 ── */}
-          <span className="text-xs font-mono text-muted-foreground tabular-nums shrink-0 w-12 text-right select-none">
-            {formatTime(currentTime)}
-          </span>
+          <div className="flex items-center order-last md:order-none basis-full md:basis-auto md:flex-1 min-w-[180px]">
+            <span className="text-xs font-mono text-muted-foreground tabular-nums shrink-0 w-12 text-right select-none">
+              {formatTime(currentTime)}
+            </span>
 
-          <div className="flex-1 mx-1.5 min-w-[60px]">
-            <SliderTrack
-              value={progress}
-              max={100}
-              onChange={handleSeek}
-              disabled={!isPlayerReady}
-            />
+            <div className="flex-1 mx-1.5 min-w-[60px]">
+              <SliderTrack
+                value={progress}
+                max={100}
+                onChange={handleSeek}
+                disabled={!isPlayerReady}
+              />
+            </div>
+
+            <span className="text-xs font-mono text-muted-foreground tabular-nums shrink-0 w-12 select-none">
+              {formatTime(totalTime)}
+            </span>
+
+            <div className="w-px h-5 bg-border/20 mx-0.5" />
           </div>
-
-          <span className="text-xs font-mono text-muted-foreground tabular-nums shrink-0 w-12 select-none">
-            {formatTime(totalTime)}
-          </span>
-
-          <div className="w-px h-5 bg-border/20 mx-0.5" />
-
           {/* ── 速度 ── */}
           <div className="flex items-center gap-0.5 shrink-0">
             <Button

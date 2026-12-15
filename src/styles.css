@@ -591,6 +591,8 @@
   }
 
   :not(pre) > code {
+    overflow-wrap: anywhere;
+    white-space: normal;
     @apply bg-(--fuwari-inline-code-bg) text-(--fuwari-inline-code-color) px-1 py-0.5 rounded-md overflow-hidden;
   }
   code {

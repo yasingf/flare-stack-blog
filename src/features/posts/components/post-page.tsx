@@ -71,23 +71,17 @@ export function PostPage({ post }: PostPageProps) {
         <header className="space-y-8">
           <div className="space-y-6">
             <div
-              className="flex flex-wrap items-center gap-4 text-xs font-mono text-muted-foreground/60 tracking-wider"
+              className="flex flex-wrap items-center gap-4 text-xs font-mono text-foreground/75 tracking-wider"
               style={{
                 animation: "ink-reveal 900ms var(--ease-out-expo) 150ms both",
               }}
             >
               <span className="flex items-center gap-1.5">
-                发布于:{" "}
-                <ClientOnly fallback={<span>-</span>}>
-                  {formatDate(post.publishedAt)}
-                </ClientOnly>
+                发布于: <PostDate value={post.publishedAt} />
               </span>
               <span className="opacity-30">/</span>
               <span className="flex items-center gap-1.5">
-                最后更新:{" "}
-                <ClientOnly fallback={<span>-</span>}>
-                  {formatDate(post.updatedAt)}
-                </ClientOnly>
+                最后更新: <PostDate value={post.updatedAt} />
               </span>
               <span className="opacity-30">/</span>
               <span>{post.readTimeInMinutes} 分钟</span>
@@ -165,8 +159,8 @@ export function PostPage({ post }: PostPageProps) {
             </div>
           </aside>
 
-          <main
-            className="max-w-none text-foreground leading-relaxed font-serif"
+          <div
+            className="min-w-0 max-w-none text-foreground leading-relaxed font-serif"
             style={{
               animation:
                 "apple-fade-up 900ms var(--ease-spring-soft) 400ms both",
@@ -214,7 +208,7 @@ export function PostPage({ post }: PostPageProps) {
                 />
               </Button>
             </footer>
-          </main>
+          </div>
         </div>
 
         {/* Related Posts */}
@@ -268,17 +262,12 @@ export function PostPage({ post }: PostPageProps) {
   );
 }
 
-// Import ClientOnly inline to avoid circular dependency
-function ClientOnly({
-  children,
-  fallback,
-}: {
-  children: React.ReactNode;
-  fallback: React.ReactNode;
-}) {
-  const [isMounted, setIsMounted] = useState(false);
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-  return <>{isMounted ? children : fallback}</>;
+function PostDate({ value }: { value: Date | string | null | undefined }) {
+  if (!value) return null;
+  const iso = new Date(value).toISOString();
+  return (
+    <time dateTime={iso} suppressHydrationWarning>
+      {formatDate(value)}
+    </time>
+  );
 }

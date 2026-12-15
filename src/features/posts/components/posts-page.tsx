@@ -66,7 +66,7 @@ export function PostsPage({
       {/* Tag Filters - Minimalist Text Chips */}
       <div className="mb-12 space-y-4">
         <div className="flex items-center gap-2 text-[10px] font-mono tracking-[0.2em] uppercase text-muted-foreground/50">
-          <span>// 分类_筛选</span>
+          <span>// 标签筛选</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">

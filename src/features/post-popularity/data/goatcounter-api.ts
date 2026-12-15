@@ -83,7 +83,7 @@ export function createGoatCounterClient({
             Authorization: `Bearer ${config.apiKey}`,
           },
           signal: AbortSignal.timeout(10000),
-          redirect: "error",
+          redirect: "manual",
         });
         // Upstream error bodies may contain request details; never persist them.
         if (!response.ok)

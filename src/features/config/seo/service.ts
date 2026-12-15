@@ -1,29 +1,41 @@
-import { desc, isNotNull, sql } from "drizzle-orm";
 import { getSystemConfig } from "../service/config.service";
 import { serverEnv } from "@/lib/env/server.env";
-import { PostsTable } from "@/lib/db/schema";
-import * as GuitarTabMetaRepo from "@/features/media/data/guitar-tab-metadata.data";
+import { ORPCError } from "@orpc/server";
+import { getPublicSiteUrls } from "@/features/site-documents/service/site-documents.service";
+import { submitIndexNow } from "./indexnow";
+
+export function getSiteUrls(context: DbContext) {
+  return getPublicSiteUrls(context.env);
+}
+
 export async function submitUrlsToSearchEngines(
   context: DbContext & { executionCtx: ExecutionContext },
   urls: Array<string>,
 ): Promise<{
-  google?: { success: boolean; message: string };
+  indexNow?: { success: boolean; message: string };
   bing?: { success: boolean; message: string };
   baidu?: { success: boolean; message: string };
   submittedUrls: Array<string>;
 }> {
+  const allowed = new Set((await getSiteUrls(context)).map((page) => page.url));
+  if (urls.some((url) => !allowed.has(url)))
+    throw new ORPCError("BAD_REQUEST", {
+      message: "请刷新列表并仅选择当前公开的网址",
+    });
   const config = await getSystemConfig(context);
   const { DOMAIN } = serverEnv(context.env);
   const siteUrl = `https://${DOMAIN}`;
   const results: {
-    google?: { success: boolean; message: string };
+    indexNow?: { success: boolean; message: string };
     bing?: { success: boolean; message: string };
     baidu?: { success: boolean; message: string };
     submittedUrls: Array<string>;
   } = { submittedUrls: urls };
 
-  // ── Bing URL Submission ──
-  if (config?.seo?.bingApiKey) {
+  const indexNow = await submitIndexNow(serverEnv(context.env), urls);
+  if (indexNow) results.indexNow = indexNow;
+  // IndexNow includes Bing. Retain the direct API for sites without it.
+  if (!indexNow?.success && config?.seo?.bingApiKey) {
     try {
       const resp = await fetch(
         `https://ssl.bing.com/webmaster/api.svc/json/SubmitUrlbatch?apikey=${config.seo.bingApiKey}`,
@@ -34,6 +46,7 @@ export async function submitUrlsToSearchEngines(
             siteUrl,
             urlList: urls,
           }),
+          redirect: "manual",
           signal: AbortSignal.timeout(10_000),
         },
       );
@@ -43,10 +56,9 @@ export async function submitUrlsToSearchEngines(
           message: `已提交 ${urls.length} 个 URL`,
         };
       } else {
-        const text = await resp.text();
         results.bing = {
           success: false,
-          message: `HTTP ${resp.status}: ${text.slice(0, 100)}`,
+          message: `HTTP ${resp.status}`,
         };
       }
     } catch (err) {
@@ -61,11 +73,12 @@ export async function submitUrlsToSearchEngines(
   if (config?.seo?.baiduPushToken) {
     try {
       const resp = await fetch(
-        `http://data.zz.baidu.com/urls?site=${siteUrl}&token=${config.seo.baiduPushToken}`,
+        `https://data.zz.baidu.com/urls?site=${siteUrl}&token=${config.seo.baiduPushToken}`,
         {
           method: "POST",
           headers: { "Content-Type": "text/plain" },
           body: urls.join("\n"),
+          redirect: "manual",
           signal: AbortSignal.timeout(10_000),
         },
       );
@@ -77,7 +90,7 @@ export async function submitUrlsToSearchEngines(
       } = await resp.json();
       if (data.success !== undefined) {
         results.baidu = {
-          success: true,
+          success: data.success === urls.length,
           message: `成功推送 ${data.success} 条，今日剩余配额 ${data.remain ?? "未知"}`,
         };
       } else {
@@ -94,205 +107,5 @@ export async function submitUrlsToSearchEngines(
     }
   }
 
-  // ── Google Indexing API ──
-  if (config?.seo?.googleIndexingKey) {
-    try {
-      // 解析 Base64 编码的 Service Account Key
-      const keyJson = JSON.parse(atob(config.seo.googleIndexingKey)) as {
-        client_email: string;
-        private_key: string;
-      };
-
-      // 生成 JWT Token
-      const token = await generateGoogleJwt(
-        keyJson.client_email,
-        keyJson.private_key,
-      );
-
-      // 逐个提交 URL（Google Indexing API 不支持批量）
-      let successCount = 0;
-      let lastError = "";
-      for (const url of urls.slice(0, 10)) {
-        // 限制最多 10 个 URL
-        try {
-          const resp = await fetch(
-            "https://indexing.googleapis.com/v3/urlNotifications:publish",
-            {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`,
-              },
-              body: JSON.stringify({
-                url,
-                type: "URL_UPDATED",
-              }),
-              signal: AbortSignal.timeout(10_000),
-            },
-          );
-          if (resp.ok) {
-            successCount++;
-          } else {
-            const text = await resp.text();
-            lastError = `HTTP ${resp.status}: ${text.slice(0, 80)}`;
-          }
-        } catch (err) {
-          lastError = err instanceof Error ? err.message : "请求失败";
-        }
-      }
-
-      results.google = {
-        success: successCount > 0,
-        message:
-          successCount > 0
-            ? `已提交 ${successCount}/${Math.min(urls.length, 10)} 个 URL`
-            : lastError || "全部失败",
-      };
-    } catch (err) {
-      results.google = {
-        success: false,
-        message: `Key 解析失败: ${err instanceof Error ? err.message : String(err)}`,
-      };
-    }
-  }
-
   return results;
-}
-
-/**
- * 生成 Google OAuth2 JWT Token
- * 用于 Indexing API 认证
- */
-async function generateGoogleJwt(
-  clientEmail: string,
-  privateKeyPem: string,
-): Promise<string> {
-  const now = Math.floor(Date.now() / 1000);
-  const header = { alg: "RS256", typ: "JWT" };
-  const payload = {
-    iss: clientEmail,
-    scope: "https://www.googleapis.com/auth/indexing",
-    aud: "https://oauth2.googleapis.com/token",
-    iat: now,
-    exp: now + 3600,
-  };
-
-  const encoder = new TextEncoder();
-  const toBase64Url = (str: string) =>
-    btoa(str).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
-  const headerB64 = toBase64Url(JSON.stringify(header));
-  const payloadB64 = toBase64Url(JSON.stringify(payload));
-  const unsignedToken = `${headerB64}.${payloadB64}`;
-
-  // 导入 RSA 私钥
-  const pemContents = privateKeyPem
-    .replace(/-----BEGIN PRIVATE KEY-----/g, "")
-    .replace(/-----END PRIVATE KEY-----/g, "")
-    .replace(/\n/g, "");
-  const binaryDer = Uint8Array.from(atob(pemContents), (c) => c.charCodeAt(0));
-
-  const key = await crypto.subtle.importKey(
-    "pkcs8",
-    binaryDer,
-    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-
-  const signature = await crypto.subtle.sign(
-    "RSASSA-PKCS1-v1_5",
-    key,
-    encoder.encode(unsignedToken),
-  );
-
-  const signatureB64 = toBase64Url(
-    String.fromCharCode(...new Uint8Array(signature)),
-  );
-  const jwt = `${unsignedToken}.${signatureB64}`;
-
-  // 交换 JWT → Access Token
-  const tokenResp = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=${jwt}`,
-    signal: AbortSignal.timeout(10_000),
-  });
-
-  const tokenData: { access_token?: string; error?: string } =
-    await tokenResp.json();
-  if (!tokenData.access_token) {
-    throw new Error(tokenData.error || "无法获取 Google Access Token");
-  }
-
-  return tokenData.access_token;
-}
-
-/**
- * 获取网站所有可索引的 URL 列表
- * 用于站长工具自动生成 URL 列表
- */
-export async function getSiteUrls(
-  context: DbContext & { executionCtx: ExecutionContext },
-): Promise<
-  Array<{ url: string; type: string; title: string; updatedAt: Date | null }>
-> {
-  const { DOMAIN } = serverEnv(context.env);
-  const baseUrl = `https://${DOMAIN}`;
-  const urls: Array<{
-    url: string;
-    type: string;
-    title: string;
-    updatedAt: Date | null;
-  }> = [];
-
-  // 1. 静态页面
-  urls.push(
-    { url: `${baseUrl}/`, type: "page", title: "首页", updatedAt: null },
-    {
-      url: `${baseUrl}/posts`,
-      type: "page",
-      title: "文章列表",
-      updatedAt: null,
-    },
-    {
-      url: `${baseUrl}/guitar-tabs`,
-      type: "page",
-      title: "吉他谱列表",
-      updatedAt: null,
-    },
-  );
-
-  // 2. 已发布文章
-  const posts = await context.db
-    .select({
-      slug: PostsTable.publicSlug,
-      title: sql<string>`json_extract(${PostsTable.publicSnapshotJson}, '$.title')`,
-      updatedAt: PostsTable.updatedAt,
-    })
-    .from(PostsTable)
-    .where(isNotNull(PostsTable.publicSnapshotJson))
-    .orderBy(desc(PostsTable.updatedAt))
-    .limit(500);
-
-  for (const post of posts) {
-    urls.push({
-      url: `${baseUrl}/post/${encodeURIComponent(post.slug || "")}`,
-      type: "post",
-      title: post.title,
-      updatedAt: post.updatedAt,
-    });
-  }
-
-  // 3. 已通过审核的吉他谱
-  const guitarTabs = await GuitarTabMetaRepo.getAllApprovedTabUrls(context.db);
-  for (const tab of guitarTabs) {
-    urls.push({
-      url: `${baseUrl}/guitar-tab/${encodeURIComponent(tab.slug)}`,
-      type: "guitar-tab",
-      title: `${tab.title || "未命名"}${tab.artist ? ` — ${tab.artist}` : ""}`,
-      updatedAt: tab.updatedAt,
-    });
-  }
-
-  return urls;
 }

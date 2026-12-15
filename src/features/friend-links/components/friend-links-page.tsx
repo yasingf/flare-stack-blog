@@ -1,3 +1,4 @@
+import { m } from "@/paraglide/messages";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 import { FriendLinkCard } from "./friend-link-card";
@@ -12,10 +13,10 @@ export function FriendLinksPage({ links }: FriendLinksPageProps) {
       {/* Header */}
       <header className="py-12 md:py-20 space-y-6">
         <h1 className="text-4xl md:text-5xl font-serif font-medium tracking-tight text-foreground">
-          友情链接
+          {m.friend_links_title()}
         </h1>
         <p className="max-w-xl text-base md:text-lg font-light text-muted-foreground leading-relaxed">
-          志同道合的站点，彼此链接，互相照亮。
+          {m.friend_links_desc()}
         </p>
       </header>
 

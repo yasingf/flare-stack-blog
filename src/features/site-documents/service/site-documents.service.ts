@@ -6,6 +6,7 @@ import {
 } from "@/features/posts/data/posts.data";
 import { buildFeed } from "@/features/posts/utils/feed";
 import { getDb } from "@/lib/db";
+import { clientEnv } from "@/lib/env/client.env";
 import { serverEnv } from "@/lib/env/server.env";
 
 export const SITE_DOCUMENT_CACHE_CONTROL = {
@@ -93,55 +94,67 @@ async function getAllPublishedPostsForSitemap(env: Env) {
   return posts;
 }
 
+type PublicSiteUrl = {
+  url: string;
+  type: "page" | "post" | "guitar-tab";
+  title: string;
+  updatedAt: Date | null;
+};
+
+// Keep the admin submission list and the sitemap on the same public snapshot.
+export async function getPublicSiteUrls(env: Env): Promise<PublicSiteUrl[]> {
+  const base = `https://${serverEnv(env).DOMAIN}`;
+  const guitarEnabled = clientEnv().VITE_ENABLE_GUITAR_TABS;
+  const pages = [
+    ["/", "首页"],
+    ["/posts", "文章列表"],
+    ["/friend-links", "友情链接"],
+    ["/piano", "钢琴练习室"],
+  ];
+  if (guitarEnabled) pages.push(["/guitar-tabs", "吉他谱列表"]);
+  const urls: PublicSiteUrl[] = pages.map(([path, title]) => ({
+    url: base + path,
+    title,
+    type: "page",
+    updatedAt: null,
+  }));
+  const [posts, tabs] = await Promise.all([
+    getAllPublishedPostsForSitemap(env),
+    guitarEnabled ? getAllApprovedTabUrls(getDb(env)) : [],
+  ]);
+  for (const post of posts) {
+    if (!post.slug) continue;
+    urls.push({
+      url: base + "/post/" + encodeURIComponent(post.slug),
+      type: "post",
+      title: post.title,
+      updatedAt: post.updatedAt ?? post.publishedAt ?? post.createdAt,
+    });
+  }
+  for (const tab of tabs) {
+    if (!tab.slug) continue;
+    urls.push({
+      url: base + "/guitar-tab/" + encodeURIComponent(tab.slug),
+      type: "guitar-tab",
+      title: [tab.title || "未命名", tab.artist].filter(Boolean).join(" — "),
+      updatedAt: tab.updatedAt,
+    });
+  }
+  return urls;
+}
+
 export async function buildSitemapXml(env: Env) {
-  const { DOMAIN } = serverEnv(env);
-  const posts = await getAllPublishedPostsForSitemap(env);
-  const guitarTabs = await getAllApprovedTabUrls(getDb(env));
-
-  const formatDate = (
-    primaryDate: Date | null,
-    fallbacks: Array<Date | null> = [],
-  ) => {
-    const date = [primaryDate, ...fallbacks].find((value) => value != null);
-    if (!date) return null;
-    return new Date(date).toISOString();
-  };
-
+  const urls = await getPublicSiteUrls(env);
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://${DOMAIN}/</loc>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>https://${DOMAIN}/posts</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://${DOMAIN}/friend-links</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  ${posts
-    .map((post) => {
-      const lastModifiedAt = formatDate(post.updatedAt, [
-        post.publishedAt,
-        post.createdAt,
-      ]);
-
-      return `
-  <url>
-    <loc>https://${DOMAIN}/post/${encodeURIComponent(post.slug)}</loc>
-    ${lastModifiedAt ? `<lastmod>${lastModifiedAt}</lastmod>` : ""}
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>`;
-    })
-    .join("")}
-  <url><loc>https://${DOMAIN}/guitar-tabs</loc></url>
-  ${guitarTabs.map((tab) => `<url><loc>https://${DOMAIN}/guitar-tab/${encodeURIComponent(tab.slug)}</loc><lastmod>${tab.updatedAt.toISOString()}</lastmod></url>`).join("")}
+${urls
+  .map(({ url, updatedAt }) => {
+    const lastmod = updatedAt
+      ? `<lastmod>${updatedAt.toISOString()}</lastmod>`
+      : "";
+    return `  <url><loc>${url}</loc>${lastmod}</url>`;
+  })
+  .join("\n")}
 </urlset>`;
 }
 

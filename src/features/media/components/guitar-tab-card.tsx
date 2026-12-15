@@ -1,5 +1,6 @@
 "use client";
 
+import { getOptimizedImageUrl } from "@/features/media/utils/media.utils";
 import { Link } from "@tanstack/react-router";
 import {
   Clock,
@@ -51,7 +52,7 @@ export const GuitarTabListCard = memo(function GuitarTabListCard({
   const trackCount = tab.trackCount ?? 0;
   const tempo = tab.tempo ?? 0;
   const coverUrl = tab.coverKey
-    ? `/images/${tab.coverKey}?w=80&h=80&fit=cover`
+    ? getOptimizedImageUrl(tab.coverKey, 400)
     : null;
 
   return (
@@ -205,16 +206,15 @@ export const GuitarTabGridCard = memo(function GuitarTabGridCard({
   const displayTitle = tab.title || getDisplayName(tab.fileName);
   const artist = tab.artist || "";
   const ext = getExtension(tab.fileName);
-  const coverSize = size === "large" ? 400 : 200;
   const coverUrl = tab.coverKey
-    ? `/images/${tab.coverKey}?w=${coverSize}&h=${coverSize}&fit=cover`
+    ? getOptimizedImageUrl(tab.coverKey, 400)
     : null;
 
   return (
     <button
       onClick={onClick}
       data-active={isActive || undefined}
-      className="text-left cursor-pointer group relative rounded-2xl border border-border/30 bg-card overflow-hidden transition-all duration-300 ease-out hover:border-accent/40 hover:shadow-[0_6px_24px_-6px_hsl(var(--accent)/0.15)] active:scale-[0.98] data-[active]:border-accent/50"
+      className="w-full min-w-0 text-left cursor-pointer group relative rounded-2xl border border-border/30 bg-card overflow-hidden transition-all duration-300 ease-out hover:border-accent/40 hover:shadow-[0_6px_24px_-6px_hsl(var(--accent)/0.15)] active:scale-[0.98] data-[active]:border-accent/50"
     >
       {/* 封面区域 */}
       <div className="relative w-full aspect-square bg-gradient-to-br from-accent/10 via-accent/5 to-muted/10 overflow-hidden">

@@ -88,3 +88,34 @@ export function buildArticleJsonLd({
 
   return JSON.stringify(jsonLd);
 }
+
+export type PublicPageMetadata = {
+  title: string;
+  description: string;
+  canonicalHref: string;
+  image?: string;
+};
+
+export function publicPageHead(data?: PublicPageMetadata) {
+  if (!data) return { meta: [], links: [] };
+  const { title, description, canonicalHref, image } = data;
+  return {
+    meta: [
+      { title },
+      { name: "description", content: description },
+      { property: "og:title", content: title },
+      { property: "og:description", content: description },
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: canonicalHref },
+      ...(image
+        ? [
+            {
+              property: "og:image",
+              content: new URL(image, canonicalHref).href,
+            },
+          ]
+        : []),
+    ],
+    links: [canonicalLink(canonicalHref)],
+  };
+}

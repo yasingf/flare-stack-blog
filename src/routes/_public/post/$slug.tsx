@@ -42,6 +42,7 @@ export const Route = createFileRoute("/_public/post/$slug")({
     return {
       post,
       authorName: siteConfig.author,
+      siteTitle: siteConfig.title,
       canonicalHref: buildCanonicalUrl(
         domain,
         `/post/${encodeURIComponent(post.slug)}`,
@@ -67,7 +68,9 @@ export const Route = createFileRoute("/_public/post/$slug")({
     return {
       meta: [
         {
-          title: post?.title,
+          title: [post?.title, loaderData?.siteTitle]
+            .filter(Boolean)
+            .join(" · "),
         },
         {
           name: "description",

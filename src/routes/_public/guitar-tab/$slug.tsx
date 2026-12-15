@@ -1,3 +1,6 @@
+import { siteDomainQuery } from "@/features/config/queries";
+import { buildCanonicalUrl, publicPageHead } from "@/lib/seo";
+import { getOptimizedImageUrl } from "@/features/media/utils/media.utils";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   Link,
@@ -37,9 +40,10 @@ export const Route = createFileRoute("/_public/guitar-tab/$slug")({
     if (!clientEnv().VITE_ENABLE_GUITAR_TABS) throw redirect({ to: "/" });
   },
   loader: async ({ context, params }) => {
-    const result = await context.queryClient.ensureQueryData(
-      guitarTabDetailQuery(params.slug),
-    );
+    const [result, domain] = await Promise.all([
+      context.queryClient.ensureQueryData(guitarTabDetailQuery(params.slug)),
+      context.queryClient.ensureQueryData(siteDomainQuery),
+    ]);
     if (!result) throw notFound();
     if (result.tab.slug && result.tab.slug !== params.slug)
       throw redirect({
@@ -47,20 +51,34 @@ export const Route = createFileRoute("/_public/guitar-tab/$slug")({
         params: { slug: result.tab.slug },
         statusCode: 301,
       });
-    return result;
-  },
-  head: ({ loaderData }) => {
-    const tab = loaderData?.tab;
-    const title = tab
-      ? `${tab.title || tab.fileName}${tab.artist ? ` — ${tab.artist}` : ""}`
-      : "吉他谱";
+    const { tab } = result;
+    const song = tab.title || tab.fileName;
+    const name = [tab.artist, "《" + song + "》"].filter(Boolean).join("");
+    const details = [
+      tab.album && "收录于专辑《" + tab.album + "》",
+      tab.trackCount > 0 && "共 " + tab.trackCount + " 轨",
+      tab.tempo > 0 && "谱面速度 " + tab.tempo + " BPM",
+    ]
+      .filter(Boolean)
+      .join("，");
     return {
-      meta: [
-        { title },
-        { name: "description", content: `在线播放 ${title} 吉他谱` },
-      ],
+      title: [
+        name + "吉他谱｜Guitar Pro 在线播放与下载",
+        context.siteConfig.title,
+      ].join(" · "),
+      description:
+        name +
+        "互动吉他谱。" +
+        (details ? details + "。" : "") +
+        "在浏览器中边看谱边试听，切换音轨，放慢速度，配合节拍器循环练习难点。也可以下载 Guitar Pro 谱文件，留作离线练习。",
+      canonicalHref: buildCanonicalUrl(
+        domain,
+        "/guitar-tab/" + encodeURIComponent(tab.slug || params.slug),
+      ),
+      image: tab.coverKey ? getOptimizedImageUrl(tab.coverKey, 400) : undefined,
     };
   },
+  head: ({ loaderData }) => publicPageHead(loaderData),
 });
 
 function GuitarTabDetailPage() {
@@ -83,7 +101,7 @@ function GuitarTabDetailPage() {
   const { tab, relatedTabs } = data;
   const displayTitle = tab.title || tab.fileName;
   const coverUrl = tab.coverKey
-    ? `/images/${tab.coverKey}?w=300&h=300&fit=cover`
+    ? getOptimizedImageUrl(tab.coverKey, 400)
     : null;
   const fileUrl = `/images/${tab.key}?original=true`;
 
@@ -185,7 +203,7 @@ function GuitarTabDetailPage() {
                 {tab.viewCount > 0 && (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-accent/8 text-accent/80 font-medium">
                     <Eye size={12} />
-                    {formatViewCount(tab.viewCount)} 次播放
+                    {formatViewCount(tab.viewCount)} 次浏览
                   </span>
                 )}
                 {tab.trackCount > 0 && (
@@ -390,7 +408,7 @@ function GuitarTabDetailPage() {
                   <div className="shrink-0 w-10 h-10 rounded-lg overflow-hidden bg-muted/20 border border-border/20">
                     {related.coverKey ? (
                       <img
-                        src={`/images/${related.coverKey}?w=80&h=80&fit=cover`}
+                        src={getOptimizedImageUrl(related.coverKey, 400)}
                         alt=""
                         className="w-full h-full object-cover"
                       />

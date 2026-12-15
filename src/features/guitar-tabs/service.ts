@@ -1,3 +1,5 @@
+import { notifyIndexNow } from "@/features/config/seo/indexnow";
+import { clientEnv } from "@/lib/env/client.env";
 import { getSiteConfig } from "@/features/config/service/config.service";
 import { emailSiteOf } from "@/features/email/templates/email-theme";
 import { ORPCError } from "@orpc/server";
@@ -95,6 +97,18 @@ export async function reviewGuitarTab(
 
   if (!tabMeta) throw new ORPCError("NOT_FOUND");
   await GuitarTabMetaRepo.updateStatus(context.db, data.mediaId, data.status);
+
+  if (
+    clientEnv().VITE_ENABLE_GUITAR_TABS &&
+    tabMeta.slug &&
+    tabMeta.status !== data.status &&
+    (data.status === "approved" || tabMeta.status === "approved")
+  ) {
+    notifyIndexNow(context, [
+      "/guitar-tabs",
+      "/guitar-tab/" + encodeURIComponent(tabMeta.slug),
+    ]);
+  }
 
   // 查找上传者邮箱，发送通知邮件
   if (tabMeta?.uploaderId) {

@@ -75,6 +75,7 @@ async function hydratePublicPosts(
 }
 
 export type SitemapPostRow = {
+  title: string;
   id: number;
   slug: string;
   createdAt: Date | null;
@@ -336,10 +337,11 @@ export async function getPublishedPostsForSitemapBatch(
   const rows = await db
     .select({
       id: PostsTable.id,
-      publicSlug: PostsTable.publicSlug,
+      slug: sql<string>`coalesce(${PostsTable.publicSlug},json_extract(${PostsTable.publicSnapshotJson}, '$.slug'))`,
+      title: sql<string>`json_extract(${PostsTable.publicSnapshotJson}, '$.title')`,
+      publishedAt: snapshotPublishedAt,
       createdAt: PostsTable.createdAt,
       updatedAt: PostsTable.updatedAt,
-      publicSnapshotJson: PostsTable.publicSnapshotJson,
     })
     .from(PostsTable)
     .where(
@@ -360,13 +362,8 @@ export async function getPublishedPostsForSitemapBatch(
     .limit(limit);
 
   return rows.map((row) => ({
-    id: row.id,
-    slug: row.publicSlug ?? row.publicSnapshotJson?.slug ?? "",
-    createdAt: row.createdAt,
-    updatedAt: row.updatedAt,
-    publishedAt: row.publicSnapshotJson
-      ? new Date(row.publicSnapshotJson.publishedAt)
-      : null,
+    ...row,
+    publishedAt: row.publishedAt ? new Date(row.publishedAt) : null,
   }));
 }
 

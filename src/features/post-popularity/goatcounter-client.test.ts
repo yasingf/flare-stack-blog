@@ -48,6 +48,7 @@ describe("GoatCounter statistics", () => {
       "Authorization",
       "Bearer private-token",
     );
+    expect(fetcher.mock.calls[0][1]?.redirect).toBe("manual");
     expect(wait).toHaveBeenCalledWith(300);
   });
   it("rejects repeated pages and redacts upstream error bodies", async () => {

@@ -1,5 +1,12 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
+  "seo_home_title": "编程与建站教程、互动吉他谱和钢琴练习室",
+  "seo_home_desc": "在 {site} 阅读个人博客搭建和 Windows 开发环境配置教程，探索吉他谱与钢琴谱。可以直接在浏览器中试听多轨吉他谱，或导入 MIDI 与 MusicXML，在钢琴练习室逐段跟弹。",
+  "seo_posts_title": "文章归档｜建站教程、开发工具与乐谱练习笔记",
+  "seo_posts_desc": "按标签查找 {site} 的文章。这里记录用 Hexo 和 Cloudflare 搭建个人博客的步骤、Windows 下配置 PowerShell 的方法，也分享吉他谱和钢琴谱的演奏提示与练习入口。",
+  "seo_friends_title": "友情链接｜个人博客推荐与友链申请指南",
+  "seo_friends_desc": "在这里查看与 {site} 交换链接的个人网站。想推荐自己的博客，可以通过页面上的申请入口，填写站点名称、网址和简介，提交后等待审核。审核通过的站点会在本页展示。",
+  "seo_page_number": "第 {page} 页",
   "nav_home": "主页",
   "nav_posts": "文章",
   "nav_friend_links": "友链",

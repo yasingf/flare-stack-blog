@@ -1,3 +1,4 @@
+import { notifyIndexNow } from "@/features/config/seo/indexnow";
 import { invalidate } from "@/features/cache/public-cache";
 import * as CategoryRepo from "@/features/categories/data/categories.data";
 import * as MediaRepo from "@/features/media/data/media.data";
@@ -483,6 +484,11 @@ export async function deletePost(
   if (publicSlug) {
     await SearchService.deleteIndex(context, { id: data.id });
     await invalidate.postDeleted(context, { slug: publicSlug });
+    notifyIndexNow(context, [
+      "/",
+      "/posts",
+      "/post/" + encodeURIComponent(publicSlug),
+    ]);
   }
 
   return ok({ success: true });
@@ -568,6 +574,14 @@ export async function publishPost(
     await invalidate.postDeleted(context, { slug: previousPublicSlug });
   }
   await invalidate.postPublished(context, { slug: snapshot.slug });
+  notifyIndexNow(context, [
+    "/",
+    "/posts",
+    "/post/" + encodeURIComponent(snapshot.slug),
+    ...(previousPublicSlug && previousPublicSlug !== snapshot.slug
+      ? ["/post/" + encodeURIComponent(previousPublicSlug)]
+      : []),
+  ]);
 
   return ok({ success: true });
 }
@@ -590,6 +604,12 @@ export async function unpublishPost(
   await syncPostMedia(context.db, unpublished);
   await SearchService.deleteIndex(context, { id: post.id });
   await invalidate.postDeleted(context, { slug: publicSlug });
+  if (post.publicSnapshotJson)
+    notifyIndexNow(context, [
+      "/",
+      "/posts",
+      "/post/" + encodeURIComponent(publicSlug),
+    ]);
 
   return ok({ success: true });
 }

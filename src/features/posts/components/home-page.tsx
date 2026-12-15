@@ -3,13 +3,12 @@ import { Link } from "@tanstack/react-router";
 import { BookOpen, Hash, Mail, Music, Rss, Terminal } from "lucide-react";
 import type { PostItem as PostItemType } from "@/features/posts/schema/posts.schema";
 import { HomePagination } from "./home-pagination";
-export const POPULAR_POSTS_LIMIT = 3;
 interface HomePageProps {
   posts: Array<PostItemType>;
-  popularPosts?: Array<PostItemType>;
   page: number;
   totalPages: number;
   totalPosts: number;
+  latestPublishedAt: string | null;
   totalTags: number;
   totalGuitarTabs: number;
 }
@@ -22,14 +21,15 @@ export function HomePage({
   page,
   totalPages,
   totalPosts,
+  latestPublishedAt,
   totalTags,
   totalGuitarTabs,
 }: HomePageProps) {
   const blogConfig = useClassicConfig();
-  const latestDate = posts[0]?.publishedAt;
+  const latestDate = latestPublishedAt;
 
   return (
-    <div className="flex flex-col w-full max-w-3xl mx-auto px-6 md:px-0 py-12 md:py-20 space-y-28">
+    <div className="flex flex-col w-full max-w-3xl mx-auto px-6 md:px-0 py-10 md:py-14 space-y-14 md:space-y-16">
       {/* ── Hero Section ── */}
       <section className="relative space-y-8">
         {/* Ambient decorative orbs — multi-layered dreamlike floating */}
@@ -132,7 +132,7 @@ export function HomePage({
 
       {/* ── Stats Bar ── */}
       <section
-        className="relative flex items-stretch py-6 px-4 sm:px-6 md:px-8 rounded-2xl bg-card border border-border/50 shadow-sm shadow-accent/[0.04] backdrop-blur-sm overflow-hidden"
+        className="relative grid grid-cols-2 gap-y-5 min-[440px]:flex items-stretch py-6 px-4 sm:px-6 md:px-8 rounded-2xl bg-card border border-border/50 shadow-sm shadow-accent/[0.04] backdrop-blur-sm overflow-hidden"
         style={{
           animation: "bounce-drop 900ms var(--ease-spring-soft) 200ms both",
         }}
@@ -177,7 +177,7 @@ export function HomePage({
           {
             icon: <span className="text-accent/70 text-xs">✦</span>,
             value: latestDate ? formatDate(latestDate) : "—",
-            label: "最近更新",
+            label: "最近发布",
             wide: true,
           },
         ].map((stat, i) => (
@@ -185,7 +185,7 @@ export function HomePage({
             key={stat.label}
             className={`relative flex flex-col items-center justify-center gap-2 text-center ${
               stat.wide ? "flex-[1.6] min-w-0" : "flex-1 min-w-0"
-            } ${i < 3 ? "border-r border-border/30" : ""}`}
+            } ${i % 2 === 0 ? "border-r border-border/30" : i === 1 ? "min-[440px]:border-r border-border/30" : ""}`}
             style={{
               animation: `jelly 800ms var(--ease-spring) ${200 + i * 100}ms both`,
             }}
@@ -200,7 +200,7 @@ export function HomePage({
             >
               {stat.value}
             </span>
-            <span className="text-[10px] font-mono uppercase tracking-[0.15em] text-muted-foreground/60">
+            <span className="text-[11px] font-mono uppercase tracking-[0.12em] text-foreground/75">
               {stat.label}
             </span>
           </div>
@@ -261,7 +261,7 @@ export function HomePage({
         </div>
       </section>
 
-      <HomePagination page={page} totalPages={totalPages} />
+      {totalPages > 1 && <HomePagination page={page} totalPages={totalPages} />}
       {/* ── Footer Motto ── */}
       <section className="relative py-12 flex flex-col items-center text-center">
         {/* 装饰性微粒 */}

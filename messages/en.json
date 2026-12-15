@@ -1,5 +1,12 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
+  "seo_home_title": "Coding tutorials, guitar tabs and piano practice",
+  "seo_home_desc": "Explore web development and Windows setup guides on {site}. Play multitrack guitar tabs or import MIDI and MusicXML scores to practice piano.",
+  "seo_posts_title": "Articles on blogging, developer tools and music practice",
+  "seo_posts_desc": "Browse {site} by tag. Follow step-by-step guides to Hexo, Cloudflare and PowerShell, or find practice notes for guitar tabs and piano scores.",
+  "seo_friends_title": "Blog directory and how to exchange links",
+  "seo_friends_desc": "Find independent websites linked with {site}. To add your blog, submit its name, URL and a short description for review using the form linked here.",
+  "seo_page_number": "Page {page}",
   "nav_home": "Home",
   "nav_posts": "Posts",
   "nav_friend_links": "Links",

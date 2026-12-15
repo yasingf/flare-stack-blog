@@ -557,6 +557,8 @@ export async function incrementViewCount(
     .update(GuitarTabMetadataTable)
     .set({
       viewCount: sql`${GuitarTabMetadataTable.viewCount} + 1`,
+      // Override $onUpdate: a view is not a change to the score.
+      updatedAt: sql`${GuitarTabMetadataTable.updatedAt}`,
     })
     .where(eq(GuitarTabMetadataTable.id, metadataId));
 }
