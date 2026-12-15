@@ -267,7 +267,7 @@ function GuitarTabsPage() {
                 <h1 className="text-2xl font-serif font-medium tracking-tight leading-tight">
                   吉他谱
                 </h1>
-                <p className="text-[11px] text-muted-foreground/60 mt-0.5 font-mono">
+                <p className="text-[11px] text-muted-foreground mt-0.5 font-mono">
                   {totalCount === 0 ? "暂无曲谱" : `${totalCount} 首收藏`}
                 </p>
               </div>
@@ -323,14 +323,14 @@ function GuitarTabsPage() {
           >
             <Search
               size={15}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground/40 transition-colors group-focus-within:text-accent"
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors group-focus-within:text-accent"
             />
             <input
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="搜索曲名、艺术家..."
-              className="w-full h-10 pl-10 pr-9 rounded-xl border border-border/40 bg-card/80 backdrop-blur-sm text-sm placeholder:text-muted-foreground/40 focus:outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/10 transition-all"
+              className="w-full h-10 pl-10 pr-9 rounded-xl border border-border/40 bg-card/80 backdrop-blur-sm text-sm placeholder:text-muted-foreground focus:outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/10 transition-all"
             />
             {searchInput && (
               <button
@@ -341,7 +341,7 @@ function GuitarTabsPage() {
                     replace: true,
                   });
                 }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground/40 hover:text-muted-foreground transition-colors cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
               >
                 <X size={14} />
               </button>
@@ -357,7 +357,7 @@ function GuitarTabsPage() {
             <div className="w-16 h-16 rounded-2xl bg-muted/30 flex items-center justify-center mb-5">
               <Music size={28} className="text-muted-foreground/20" />
             </div>
-            <p className="text-sm text-muted-foreground/70 font-medium">
+            <p className="text-sm text-muted-foreground font-medium">
               {search ? "没有找到匹配的吉他谱" : "还没有上传吉他谱"}
             </p>
             {search && (
@@ -369,7 +369,7 @@ function GuitarTabsPage() {
                     replace: true,
                   });
                 }}
-                className="mt-4 text-xs text-accent hover:text-accent/80 transition-colors cursor-pointer font-medium"
+                className="mt-4 text-xs text-accent hover:text-foreground transition-colors cursor-pointer font-medium"
               >
                 清除搜索
               </button>
@@ -463,13 +463,13 @@ function GuitarTabsPage() {
           }}
         >
           <div className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-muted/20 border border-border/20">
-            <Upload size={14} className="text-muted-foreground/50" />
-            <span className="text-xs text-muted-foreground/60">
+            <Upload size={14} className="text-muted-foreground" />
+            <span className="text-xs text-muted-foreground">
               有好的吉他谱想分享？
             </span>
             <Link
               to="/submit-guitar-tab"
-              className="text-xs text-accent hover:text-accent/80 font-medium transition-colors"
+              className="text-xs text-accent hover:text-foreground font-medium transition-colors"
             >
               去投稿
             </Link>
@@ -511,7 +511,7 @@ function ViewModeButton({
       className={`p-1.5 rounded-md transition-all duration-200 cursor-pointer ${
         active
           ? "bg-background text-foreground shadow-sm"
-          : "text-muted-foreground/50 hover:text-muted-foreground/80"
+          : "text-muted-foreground hover:text-foreground"
       }`}
     >
       {children}
@@ -552,7 +552,7 @@ function PaginationNumbers({
         p === "..." ? (
           <span
             key={`ellipsis-${i}`}
-            className="px-2 text-xs text-muted-foreground/40"
+            className="px-2 text-xs text-muted-foreground"
           >
             ...
           </span>

@@ -15,13 +15,13 @@ export function Footer({ navOptions }: FooterProps) {
           <span className="font-serif text-lg font-bold tracking-tighter text-foreground">
             [ {blogConfig.name} ]
           </span>
-          <span className="font-mono text-[10px] text-muted-foreground tracking-widest uppercase">
+          <span className="font-mono text-xs text-muted-foreground tracking-widest uppercase">
             © {new Date().getFullYear()} {blogConfig.author}.
           </span>
         </div>
 
         {/* Minimalist Links */}
-        <nav className="flex flex-wrap justify-center items-center gap-x-6 gap-y-3 text-[11px] font-medium uppercase tracking-widest text-muted-foreground/60">
+        <nav className="flex flex-wrap justify-center items-center gap-x-6 gap-y-3 text-xs font-medium uppercase tracking-widest text-muted-foreground">
           {navOptions.map((option) => (
             <a
               key={option.id}

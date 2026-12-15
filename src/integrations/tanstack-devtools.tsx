@@ -6,7 +6,7 @@ export default function AppDevtools() {
   return (
     <TanStackDevtools
       config={{
-        position: "bottom-right",
+        position: "bottom-left",
         triggerMode: "fixed",
       }}
       plugins={[

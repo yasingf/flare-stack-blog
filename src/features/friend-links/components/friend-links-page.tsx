@@ -15,7 +15,7 @@ export function FriendLinksPage({ links }: FriendLinksPageProps) {
         <h1 className="text-4xl md:text-5xl font-serif font-medium tracking-tight text-foreground">
           {m.friend_links_title()}
         </h1>
-        <p className="max-w-xl text-base md:text-lg font-light text-muted-foreground leading-relaxed">
+        <p className="max-w-xl text-base md:text-lg font-normal text-muted-foreground leading-relaxed">
           {m.friend_links_desc()}
         </p>
       </header>
@@ -24,10 +24,8 @@ export function FriendLinksPage({ links }: FriendLinksPageProps) {
       <div className="min-h-50">
         {links.length === 0 ? (
           <div className="py-20 text-center">
-            <p className="font-serif text-lg text-muted-foreground/50">
-              暂无友链
-            </p>
-            <p className="mt-2 text-sm text-muted-foreground/30 font-mono">
+            <p className="font-serif text-lg text-muted-foreground">暂无友链</p>
+            <p className="mt-2 text-sm text-muted-foreground font-mono">
               // 成为第一个链接的站点
             </p>
           </div>
@@ -44,7 +42,7 @@ export function FriendLinksPage({ links }: FriendLinksPageProps) {
       <div className="mt-20 pt-10 border-t border-border/40 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
         <div className="space-y-1">
           <h3 className="text-sm font-medium text-foreground">加入我们</h3>
-          <p className="text-sm text-muted-foreground font-light">
+          <p className="text-sm text-muted-foreground font-normal">
             欢迎提交您的站点信息，通过审核后将在此展示。
           </p>
         </div>

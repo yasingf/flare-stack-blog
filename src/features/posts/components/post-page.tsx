@@ -42,7 +42,7 @@ export function PostPage({ post }: PostPageProps) {
           onClick={() => {
             void navigate({ to: "/posts" });
           }}
-          className="flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] opacity-40 hover:opacity-100 group"
+          className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground group"
           style={{
             transition: `opacity 350ms cubic-bezier(0.25, 0.1, 0.25, 1)`,
             animation: "collision-left 700ms var(--ease-spring) both",
@@ -58,7 +58,7 @@ export function PostPage({ post }: PostPageProps) {
           <Link
             to="/admin/posts/edit/$id"
             params={{ id: String(post.id) }}
-            className="flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] opacity-40 hover:opacity-100 transition-opacity"
+            className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground transition-opacity"
           >
             <Pencil size={12} />
             <span>编辑文章</span>
@@ -134,7 +134,7 @@ export function PostPage({ post }: PostPageProps) {
                 animation: "float-up 800ms var(--ease-spring-soft) 350ms both",
               }}
             >
-              <div className="flex items-center gap-2 text-muted-foreground/80 font-medium text-sm uppercase tracking-widest">
+              <div className="flex items-center gap-2 text-muted-foreground font-medium text-sm uppercase tracking-widest">
                 <Sparkles className="w-4 h-4" />
                 <span>摘要</span>
               </div>
@@ -147,17 +147,7 @@ export function PostPage({ post }: PostPageProps) {
 
         {/* Content Layout */}
         <div className="relative">
-          {/* Floating TOC for Large Screens */}
-          <aside className="hidden xl:block absolute left-full ml-12 top-0 h-full">
-            <div
-              className="sticky top-32 w-60"
-              style={{
-                animation: "swing-in 900ms var(--ease-spring) 500ms both",
-              }}
-            >
-              <TableOfContents headers={post.toc} />
-            </div>
-          </aside>
+          <TableOfContents key={post.slug} headers={post.toc} />
 
           <div
             className="min-w-0 max-w-none text-foreground leading-relaxed font-serif"
@@ -179,7 +169,7 @@ export function PostPage({ post }: PostPageProps) {
             </div>
 
             <footer className="mt-24 pt-8 border-t border-border/20 flex flex-col md:flex-row justify-between items-center gap-6">
-              <div className="flex items-center gap-4 text-xs font-mono text-muted-foreground/60 tracking-widest uppercase">
+              <div className="flex items-center gap-4 text-xs font-mono text-muted-foreground tracking-widest uppercase">
                 <span>正文结束</span>
               </div>
               <Button
@@ -236,7 +226,8 @@ export function PostPage({ post }: PostPageProps) {
 
       {/* Back To Top */}
       <div
-        className={`fixed bottom-8 right-8 z-40 ${
+        inert={!showBackToTop}
+        className={`fixed z-30 bottom-[max(1.25rem,env(safe-area-inset-bottom))] xl:bottom-8 xl:right-8 ${post.toc.length > 1 ? "right-28" : "right-4"} ${
           showBackToTop
             ? "opacity-100 translate-y-0"
             : "opacity-0 translate-y-6 pointer-events-none"
@@ -247,13 +238,13 @@ export function PostPage({ post }: PostPageProps) {
       >
         <button
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          className="group flex flex-col items-center gap-1.5"
+          className="group flex flex-col items-center justify-center gap-0.5 h-11 px-3 rounded-full border border-border bg-card shadow-md xl:shadow-none xl:bg-transparent xl:border-0 xl:gap-1.5"
         >
           <ArrowUp
             size={16}
-            className="text-muted-foreground/60 group-hover:text-accent group-hover:-translate-y-1.5 transition-all duration-[400ms] ease-[cubic-bezier(0.34,1.56,0.64,1)]"
+            className="text-muted-foreground group-hover:text-accent group-hover:-translate-y-1.5 transition-all duration-[400ms] ease-[cubic-bezier(0.34,1.56,0.64,1)]"
           />
-          <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-muted-foreground/40 group-hover:text-accent transition-colors duration-[350ms] ease-[cubic-bezier(0.25,0.1,0.25,1)]">
+          <span className="text-xs font-mono uppercase tracking-[0.2em] text-muted-foreground group-hover:text-accent transition-colors duration-[350ms] ease-[cubic-bezier(0.25,0.1,0.25,1)]">
             顶部
           </span>
         </button>

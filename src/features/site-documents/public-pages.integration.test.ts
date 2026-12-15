@@ -10,7 +10,12 @@ import {
   getSiteUrls,
   submitUrlsToSearchEngines,
 } from "@/features/config/seo/service";
-import { buildSitemapXml } from "./service/site-documents.service";
+import {
+  buildSitemapXml,
+  buildRssXml,
+  buildFeedJson,
+  buildAtomXml,
+} from "./service/site-documents.service";
 import * as Search from "@/features/search/service/search.service";
 import { replaceSearchDocuments } from "@/features/search/data/search.data";
 
@@ -105,4 +110,66 @@ it("indexes only the published version and keeps the index intact on batch failu
   await expect(replaceSearchDocuments(db, [row, row])).rejects.toThrow();
   expect(await Search.getIndexVersion(context)).toEqual(version);
   expect(await find("Cloudflare")).toHaveLength(1);
+});
+
+it("sends the full public snapshot to all feed formats without leaking edits", async () => {
+  const { db, env, executionCtx } = createAdminTestContext();
+  const publishedAt = "2025-01-01T00:00:00.000Z";
+  await db.insert(PostsTable).values({
+    title: "unreleased",
+    slug: "secret",
+    publicSlug: "public",
+    contentJson: {
+      type: "doc",
+      content: [{ type: "text", text: "pending edits" }],
+    },
+    publicSnapshotJson: {
+      title: "Song",
+      slug: "public",
+      summary: "Summary",
+      publishedAt,
+      pinnedAt: null,
+      cover: null,
+      tagIds: [],
+      categoryId: null,
+      contentJson: {
+        type: "doc",
+        content: [
+          {
+            type: "paragraph",
+            content: [
+              {
+                type: "text",
+                text: "Read more",
+                marks: [{ type: "link", attrs: { href: "/piano" } }],
+              },
+            ],
+          },
+          {
+            type: "guitarPro",
+            attrs: { fileName: "song.gp", src: "/images/song.gp" },
+          },
+        ],
+      },
+    },
+  });
+  const json = JSON.parse(await buildFeedJson(env, executionCtx));
+  expect(json.feed_url).toMatch(/\/feed\.json$/);
+  expect(json.items).toHaveLength(1);
+  const [item] = json.items;
+  expect(item.date_published).toBe(publishedAt);
+  expect(item.url).toMatch(/\/post\/public$/);
+  expect(item.content_html).toContain(
+    `<a href="${new URL("/piano", item.url).href}">Read more</a>`,
+  );
+  expect(item.content_html).toContain(`<a href="${item.url}">`);
+  expect(item.content_html).toContain("song.gp");
+  for (const xml of [
+    await buildRssXml(env, executionCtx),
+    await buildAtomXml(env, executionCtx),
+  ]) {
+    expect(xml).toContain(item.content_html);
+    expect(xml).not.toMatch(/secret|pending edits|unreleased/);
+  }
+  expect(JSON.stringify(json)).not.toMatch(/secret|pending edits|unreleased/);
 });

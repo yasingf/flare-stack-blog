@@ -29,7 +29,7 @@ export function HomePage({
   const latestDate = latestPublishedAt;
 
   return (
-    <div className="flex flex-col w-full max-w-3xl mx-auto px-6 md:px-0 py-10 md:py-14 space-y-14 md:space-y-16">
+    <div className="flex flex-col w-full max-w-3xl mx-auto max-lg:overflow-x-clip px-6 md:px-0 py-10 md:py-14 space-y-14 md:space-y-16">
       {/* ── Hero Section ── */}
       <section className="relative space-y-8">
         {/* Ambient decorative orbs — multi-layered dreamlike floating */}
@@ -83,7 +83,7 @@ export function HomePage({
             你好 <span className="animate-wave origin-[70%_70%]">👋</span>
           </h1>
 
-          <div className="space-y-4 max-w-2xl text-base md:text-lg text-muted-foreground font-light leading-relaxed">
+          <div className="space-y-4 max-w-2xl text-base md:text-lg text-muted-foreground font-normal leading-relaxed">
             <p>
               我是{" "}
               <span className="text-accent font-medium">
@@ -200,7 +200,7 @@ export function HomePage({
             >
               {stat.value}
             </span>
-            <span className="text-[11px] font-mono uppercase tracking-[0.12em] text-foreground/75">
+            <span className="text-xs font-mono uppercase tracking-[0.12em] text-foreground/75">
               {stat.label}
             </span>
           </div>
@@ -278,14 +278,14 @@ export function HomePage({
           style={{ animation: "line-grow 1.4s var(--ease-out-expo) both" }}
         />
         <blockquote
-          className="max-w-md font-serif text-lg md:text-xl italic text-muted-foreground/60 leading-relaxed"
+          className="max-w-md font-serif text-lg md:text-xl italic text-muted-foreground leading-relaxed"
           style={{
             animation: "ink-reveal 1100ms var(--ease-out-expo) 300ms both",
           }}
         >
           "代码与文字，皆是思想的延伸。"
         </blockquote>
-        <div className="mt-6 text-[10px] font-mono uppercase tracking-[0.3em] text-muted-foreground/30">
+        <div className="mt-6 text-xs font-mono uppercase tracking-[0.3em] text-muted-foreground">
           — {blogConfig.author}
         </div>
       </section>

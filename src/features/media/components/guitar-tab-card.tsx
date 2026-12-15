@@ -85,7 +85,7 @@ export const GuitarTabListCard = memo(function GuitarTabListCard({
             </div>
           )}
           {/* 格式角标 */}
-          <div className="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-md bg-background border border-border/50 text-[9px] font-mono font-semibold text-muted-foreground/70 uppercase tracking-wider">
+          <div className="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-md bg-background border border-border/50 text-[10px] font-mono font-semibold text-muted-foreground uppercase tracking-wider">
             {ext}
           </div>
         </div>
@@ -99,7 +99,7 @@ export const GuitarTabListCard = memo(function GuitarTabListCard({
             <Link
               to="/guitar-tab/$slug"
               params={{ slug: tab.slug }}
-              className="shrink-0 p-1 text-muted-foreground/30 hover:text-accent transition-colors"
+              className="shrink-0 p-1 text-muted-foreground hover:text-accent transition-colors"
               onClick={(e) => e.stopPropagation()}
               title="查看详情"
             >
@@ -110,24 +110,21 @@ export const GuitarTabListCard = memo(function GuitarTabListCard({
           <div className="flex items-center gap-1.5 mt-1 min-w-0">
             {artist ? (
               <>
-                <Music2
-                  size={10}
-                  className="shrink-0 text-muted-foreground/40"
-                />
+                <Music2 size={10} className="shrink-0 text-muted-foreground" />
                 <span className="text-xs text-muted-foreground truncate">
                   {artist}
                 </span>
                 {album && (
                   <>
                     <span className="text-muted-foreground/20 shrink-0">·</span>
-                    <span className="text-xs text-muted-foreground/60 truncate hidden sm:inline">
+                    <span className="text-xs text-muted-foreground truncate hidden sm:inline">
                       {album}
                     </span>
                   </>
                 )}
               </>
             ) : (
-              <span className="text-[11px] text-muted-foreground/40 italic">
+              <span className="text-[11px] text-muted-foreground italic">
                 未知艺术家
               </span>
             )}
@@ -136,26 +133,26 @@ export const GuitarTabListCard = memo(function GuitarTabListCard({
           {/* 元数据标签 */}
           <div className="flex items-center gap-2.5 mt-2 flex-wrap">
             {trackCount > 0 && (
-              <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground/50 font-mono">
+              <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground font-mono">
                 <Layers size={9} />
                 {trackCount} 轨
               </span>
             )}
             {tempo > 0 && (
-              <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground/50 font-mono">
+              <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground font-mono">
                 <Clock size={9} />
                 {tempo} BPM
               </span>
             )}
             {tab.sizeInBytes > 0 && (
-              <span className="text-[10px] text-muted-foreground/50 font-mono">
+              <span className="text-[11px] text-muted-foreground font-mono">
                 {tab.sizeInBytes >= 1048576
                   ? `${(tab.sizeInBytes / 1048576).toFixed(1)} MB`
                   : `${(tab.sizeInBytes / 1024).toFixed(0)} KB`}
               </span>
             )}
             {tab.uploaderName && (
-              <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground/50">
+              <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
                 {tab.uploaderImage ? (
                   <img
                     src={tab.uploaderImage}
@@ -169,7 +166,7 @@ export const GuitarTabListCard = memo(function GuitarTabListCard({
               </span>
             )}
             {(tab.viewCount ?? 0) > 0 && (
-              <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground/50 font-mono">
+              <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground font-mono">
                 <Eye size={9} />
                 {formatViewCount(tab.viewCount ?? 0)}
               </span>
@@ -243,7 +240,7 @@ export const GuitarTabGridCard = memo(function GuitarTabGridCard({
         </div>
 
         {/* 格式角标 */}
-        <div className="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-background/80 backdrop-blur-sm border border-border/30 text-[9px] font-mono font-semibold text-muted-foreground/70 uppercase tracking-wider">
+        <div className="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-background border border-border/30 text-[10px] font-mono font-semibold text-muted-foreground uppercase tracking-wider">
           {ext}
         </div>
       </div>
@@ -260,7 +257,7 @@ export const GuitarTabGridCard = memo(function GuitarTabGridCard({
             <Link
               to="/guitar-tab/$slug"
               params={{ slug: tab.slug }}
-              className="shrink-0 p-0.5 text-muted-foreground/30 hover:text-accent transition-colors"
+              className="shrink-0 p-0.5 text-muted-foreground hover:text-accent transition-colors"
               onClick={(e) => e.stopPropagation()}
               title="查看详情"
             >
@@ -269,12 +266,12 @@ export const GuitarTabGridCard = memo(function GuitarTabGridCard({
           )}
         </div>
         <p
-          className={`${size === "large" ? "text-xs mt-1" : "text-[11px] mt-0.5"} text-muted-foreground/60 truncate`}
+          className={`${size === "large" ? "text-xs mt-1" : "text-[11px] mt-0.5"} text-muted-foreground truncate`}
         >
           {artist || "未知艺术家"}
         </p>
         {tab.uploaderName && size === "large" && (
-          <p className="text-[10px] text-muted-foreground/40 mt-1 truncate flex items-center gap-1">
+          <p className="text-[11px] text-muted-foreground mt-1 truncate flex items-center gap-1">
             {tab.uploaderImage ? (
               <img
                 src={tab.uploaderImage}
@@ -288,7 +285,7 @@ export const GuitarTabGridCard = memo(function GuitarTabGridCard({
           </p>
         )}
         {(tab.viewCount ?? 0) > 0 && (
-          <p className="text-[10px] text-muted-foreground/40 mt-1 flex items-center gap-1 font-mono">
+          <p className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1 font-mono">
             <Eye size={8} />
             {formatViewCount(tab.viewCount ?? 0)}
           </p>

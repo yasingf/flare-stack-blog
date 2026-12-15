@@ -110,7 +110,7 @@ export function MobileMenu({
                 return (
                   <>
                     <span
-                      className={`text-sm md:text-base text-muted-foreground/50 transition-colors ${
+                      className={`text-sm md:text-base text-muted-foreground transition-colors ${
                         isActive ? "text-accent" : "group-hover:text-accent"
                       }`}
                     >
@@ -144,7 +144,7 @@ export function MobileMenu({
                   : "0ms",
               }}
             >
-              <span className="text-sm md:text-base text-muted-foreground/50 group-hover:text-accent transition-colors">
+              <span className="text-sm md:text-base text-muted-foreground group-hover:text-accent transition-colors">
                 &gt;_
               </span>
               <span className="text-3xl md:text-5xl font-bold tracking-tight text-muted-foreground group-hover:text-foreground group-hover:translate-x-2 transition-all duration-[350ms] ease-[cubic-bezier(0.25,0.1,0.25,1)]">

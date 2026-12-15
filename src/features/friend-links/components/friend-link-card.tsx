@@ -27,7 +27,7 @@ export function FriendLinkCard({ link }: FriendLinkCardProps) {
             loading="lazy"
           />
         ) : (
-          <span className="text-sm font-serif font-medium text-muted-foreground/60">
+          <span className="text-sm font-serif font-medium text-muted-foreground">
             {link.siteName.slice(0, 1)}
           </span>
         )}
@@ -38,14 +38,14 @@ export function FriendLinkCard({ link }: FriendLinkCardProps) {
           <h3 className="font-medium text-foreground tracking-tight truncate group-hover:text-accent transition-colors duration-300">
             {link.siteName}
           </h3>
-          <span className="text-[10px] font-mono text-muted-foreground/30 hidden sm:block truncate shrink-0">
+          <span className="text-[10px] font-mono text-muted-foreground hidden sm:block truncate shrink-0">
             {displayUrl}
           </span>
         </div>
 
         <div className="min-h-[2.5em]">
           {link.description ? (
-            <p className="text-sm text-muted-foreground/80 leading-relaxed line-clamp-2">
+            <p className="text-sm text-muted-foreground leading-relaxed line-clamp-2">
               {link.description}
             </p>
           ) : null}

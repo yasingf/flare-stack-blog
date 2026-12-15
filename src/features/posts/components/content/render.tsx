@@ -50,7 +50,7 @@ export function renderReact(
           const level = clampHeadingLevel(attrs.level);
           const Tag = `h${level}` as const;
           return (
-            <Tag id={attrs.id}>
+            <Tag id={attrs.id} tabIndex={-1}>
               {children}
               {attrs.id ? (
                 <a

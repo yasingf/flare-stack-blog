@@ -20,7 +20,7 @@ export const PostItem = memo(({ post }: PostItemProps) => {
       >
         <div className="flex flex-col gap-3">
           {/* Metadata Row */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-mono text-muted-foreground/60 tracking-wider">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-mono text-muted-foreground tracking-wider">
             <time
               dateTime={post.publishedAt?.toISOString()}
               className="whitespace-nowrap"
@@ -34,7 +34,7 @@ export const PostItem = memo(({ post }: PostItemProps) => {
                   {post.tags.map((tag) => (
                     <span
                       key={tag.id}
-                      className="text-muted-foreground/60 whitespace-nowrap group-hover:text-accent transition-colors duration-[350ms] ease-[cubic-bezier(0.25,0.1,0.25,1)]"
+                      className="text-muted-foreground whitespace-nowrap group-hover:text-accent transition-colors duration-[350ms] ease-[cubic-bezier(0.25,0.1,0.25,1)]"
                     >
                       #{tag.name}
                     </span>
@@ -55,7 +55,7 @@ export const PostItem = memo(({ post }: PostItemProps) => {
           </h3>
 
           <p
-            className="text-muted-foreground font-light leading-relaxed max-w-2xl line-clamp-2 text-sm md:text-base font-sans mt-1 group-hover:text-muted-foreground/80"
+            className="text-muted-foreground font-normal leading-relaxed max-w-2xl line-clamp-2 text-sm md:text-base font-sans mt-1 group-hover:text-foreground"
             style={{
               transition: `color 400ms cubic-bezier(0.25, 0.1, 0.25, 1)`,
             }}

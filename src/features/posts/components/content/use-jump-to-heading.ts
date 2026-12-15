@@ -26,6 +26,7 @@ export function useJumpToHeading() {
         state: (previous) => previous,
       });
       if (!stillWanted() || !element.isConnected) return;
+      element.focus({ preventScroll: true });
       const top =
         element.getBoundingClientRect().top +
         window.scrollY -

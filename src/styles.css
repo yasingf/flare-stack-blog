@@ -516,7 +516,15 @@
   background-color: rgba(255, 255, 255, 0.6);
 }
 
-/* Long paths in inline code should wrap, while fenced code keeps its own scroll. */
+#post-content :is(h2, h3, h4) {
+  scroll-margin-top: 5rem;
+}
+
+#post-content pre code {
+  font-family: "JetBrains Mono Variable", var(--font-mono);
+}
+
+/* Wrap long inline paths. Fenced code keeps its own horizontal scroll. */
 #post-content :not(pre) > code {
   overflow-wrap: anywhere;
   white-space: normal;

@@ -58,14 +58,14 @@ export function PostsPage({
         <h1 className="text-4xl md:text-5xl font-serif font-medium tracking-tight text-foreground">
           文章
         </h1>
-        <p className="max-w-xl text-base md:text-lg font-light text-muted-foreground leading-relaxed">
+        <p className="max-w-xl text-base md:text-lg font-normal text-muted-foreground leading-relaxed">
           {blogConfig.description}
         </p>
       </header>
 
       {/* Tag Filters - Minimalist Text Chips */}
       <div className="mb-12 space-y-4">
-        <div className="flex items-center gap-2 text-[10px] font-mono tracking-[0.2em] uppercase text-muted-foreground/50">
+        <div className="flex items-center gap-2 text-xs font-mono tracking-[0.2em] uppercase text-muted-foreground">
           <span>// 标签筛选</span>
         </div>
 
@@ -112,7 +112,7 @@ export function PostsPage({
             >
               <span>{tag.name}</span>
               <span
-                className="text-[10px] opacity-40 group-hover:opacity-70"
+                className="text-xs text-muted-foreground group-hover:text-foreground"
                 style={{
                   transition: `opacity 350ms cubic-bezier(0.25, 0.1, 0.25, 1)`,
                 }}
@@ -136,7 +136,7 @@ export function PostsPage({
           {hasMoreTags && (
             <button
               onClick={() => setIsExpanded(!isExpanded)}
-              className="text-xs font-mono text-muted-foreground/50 hover:text-foreground transition-colors ml-2"
+              className="text-xs font-mono text-muted-foreground hover:text-foreground transition-colors ml-2"
             >
               {isExpanded
                 ? "[- 收起]"
@@ -150,9 +150,7 @@ export function PostsPage({
       <div className="flex flex-col gap-2">
         {posts.length === 0 ? (
           <div className="py-20 text-left">
-            <p className="font-serif text-xl text-muted-foreground/50">
-              暂无文章
-            </p>
+            <p className="font-serif text-xl text-muted-foreground">暂无文章</p>
           </div>
         ) : (
           posts.map((post, i) => (
@@ -180,7 +178,7 @@ export function PostsPage({
               <span />
               <span />
             </div>
-            <span className="text-[10px] font-mono tracking-[0.3em] text-muted-foreground uppercase">
+            <span className="text-xs font-mono tracking-[0.3em] text-muted-foreground uppercase">
               加载中...
             </span>
           </div>

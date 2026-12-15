@@ -89,7 +89,7 @@ export function Navbar({
       <header
         className={`fixed top-0 left-0 right-0 z-40 flex items-center ${
           isScrolled
-            ? "bg-background/60 backdrop-blur-xl backdrop-saturate-150 border-b border-border/20 py-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)]"
+            ? "bg-background/90 backdrop-blur-xl backdrop-saturate-150 border-b border-border/20 py-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)]"
             : "bg-transparent border-transparent py-8"
         }`}
         style={{
@@ -125,7 +125,7 @@ export function Navbar({
                 }
                 target={option.external ? "_blank" : undefined}
                 rel={option.external ? "noreferrer" : undefined}
-                className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground/60 hover:text-accent transition-colors duration-[350ms] ease-[cubic-bezier(0.25,0.1,0.25,1)] relative py-1"
+                className="text-xs font-medium uppercase tracking-widest text-muted-foreground hover:text-accent transition-colors duration-[350ms] ease-[cubic-bezier(0.25,0.1,0.25,1)] relative py-1"
               >
                 {option.label}
               </a>
@@ -202,7 +202,7 @@ export function Navbar({
                     ) : (
                       <Link
                         to="/login"
-                        className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground hover:text-foreground transition-all duration-[350ms] ease-[cubic-bezier(0.25,0.1,0.25,1)]"
+                        className="text-xs uppercase tracking-widest font-bold text-muted-foreground hover:text-foreground transition-all duration-[350ms] ease-[cubic-bezier(0.25,0.1,0.25,1)]"
                       >
                         Login
                       </Link>

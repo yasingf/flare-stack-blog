@@ -134,7 +134,7 @@ function GuitarTabDetailPage() {
         {/* 返回按钮 */}
         <Link
           to="/guitar-tabs"
-          className="inline-flex items-center gap-1.5 text-xs text-muted-foreground/60 hover:text-foreground transition-colors mb-8 group"
+          className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors mb-8 group"
           style={{
             animation: "ink-reveal 800ms var(--ease-out-expo) both",
           }}
@@ -191,7 +191,7 @@ function GuitarTabDetailPage() {
               )}
 
               {tab.album && (
-                <p className="text-xs text-muted-foreground/50 mb-5 sm:mb-6">
+                <p className="text-xs text-muted-foreground mb-5 sm:mb-6">
                   专辑：{tab.album}
                 </p>
               )}
@@ -199,9 +199,9 @@ function GuitarTabDetailPage() {
               {!tab.album && tab.artist && <div className="mb-4 sm:mb-5" />}
 
               {/* 统计信息行 */}
-              <div className="flex items-center gap-3 sm:gap-4 flex-wrap text-xs text-muted-foreground/60 font-mono mb-6 justify-center sm:justify-start">
+              <div className="flex items-center gap-3 sm:gap-4 flex-wrap text-xs text-muted-foreground font-mono mb-6 justify-center sm:justify-start">
                 {tab.viewCount > 0 && (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-accent/8 text-accent/80 font-medium">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-accent/8 text-accent font-medium">
                     <Eye size={12} />
                     {formatViewCount(tab.viewCount)} 次浏览
                   </span>
@@ -261,7 +261,7 @@ function GuitarTabDetailPage() {
           <div className="md:col-span-2">
             {trackNames.length > 0 && (
               <div className="rounded-2xl border border-border/30 bg-card/50 p-5 sm:p-6">
-                <h2 className="text-sm font-mono uppercase tracking-widest text-muted-foreground/50 mb-4 flex items-center gap-2">
+                <h2 className="text-sm font-mono uppercase tracking-widest text-muted-foreground mb-4 flex items-center gap-2">
                   <Layers size={14} className="text-accent/50" />
                   轨道列表
                 </h2>
@@ -272,7 +272,7 @@ function GuitarTabDetailPage() {
                       className="flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-muted/30 transition-colors duration-200 group stagger-item"
                       style={{ "--stagger-index": i } as React.CSSProperties}
                     >
-                      <span className="text-[10px] font-mono text-muted-foreground/30 w-6 text-right tabular-nums group-hover:text-accent/50 transition-colors">
+                      <span className="text-xs font-mono text-muted-foreground w-6 text-right tabular-nums group-hover:text-accent transition-colors">
                         {String(i + 1).padStart(2, "0")}
                       </span>
                       <span className="text-sm">{name || `轨道 ${i + 1}`}</span>
@@ -286,7 +286,7 @@ function GuitarTabDetailPage() {
             {trackNames.length === 0 && (
               <div className="rounded-2xl border border-border/30 bg-card/50 p-5 sm:p-6 flex flex-col items-center justify-center py-12 text-center">
                 <Guitar size={36} className="text-muted-foreground/15 mb-3" />
-                <p className="text-sm text-muted-foreground/50">
+                <p className="text-sm text-muted-foreground">
                   点击「在线试听」即可在浏览器中直接播放此吉他谱
                 </p>
               </div>
@@ -297,13 +297,13 @@ function GuitarTabDetailPage() {
           <div className="space-y-4">
             {/* 曲目信息 */}
             <div className="rounded-2xl border border-border/30 bg-card/50 p-5">
-              <h2 className="text-sm font-mono uppercase tracking-widest text-muted-foreground/50 mb-4">
+              <h2 className="text-sm font-mono uppercase tracking-widest text-muted-foreground mb-4">
                 曲目信息
               </h2>
               <dl className="space-y-3 text-sm">
                 {tab.artist && (
                   <div className="flex items-start gap-2">
-                    <dt className="text-muted-foreground/50 shrink-0 w-14">
+                    <dt className="text-muted-foreground shrink-0 w-14">
                       艺术家
                     </dt>
                     <dd className="font-medium">{tab.artist}</dd>
@@ -311,7 +311,7 @@ function GuitarTabDetailPage() {
                 )}
                 {tab.album && (
                   <div className="flex items-start gap-2">
-                    <dt className="text-muted-foreground/50 shrink-0 w-14">
+                    <dt className="text-muted-foreground shrink-0 w-14">
                       专辑
                     </dt>
                     <dd>{tab.album}</dd>
@@ -319,7 +319,7 @@ function GuitarTabDetailPage() {
                 )}
                 {tab.tempo > 0 && (
                   <div className="flex items-start gap-2">
-                    <dt className="text-muted-foreground/50 shrink-0 w-14">
+                    <dt className="text-muted-foreground shrink-0 w-14">
                       速度
                     </dt>
                     <dd className="font-mono">{tab.tempo} BPM</dd>
@@ -327,26 +327,24 @@ function GuitarTabDetailPage() {
                 )}
                 {tab.trackCount > 0 && (
                   <div className="flex items-start gap-2">
-                    <dt className="text-muted-foreground/50 shrink-0 w-14">
+                    <dt className="text-muted-foreground shrink-0 w-14">
                       轨道数
                     </dt>
                     <dd className="font-mono">{tab.trackCount}</dd>
                   </div>
                 )}
                 <div className="flex items-start gap-2">
-                  <dt className="text-muted-foreground/50 shrink-0 w-14">
-                    文件
-                  </dt>
-                  <dd className="font-mono text-xs break-all text-muted-foreground/70">
+                  <dt className="text-muted-foreground shrink-0 w-14">文件</dt>
+                  <dd className="font-mono text-xs break-all text-muted-foreground">
                     {tab.fileName}
                   </dd>
                 </div>
                 {tab.createdAt && (
                   <div className="flex items-start gap-2">
-                    <dt className="text-muted-foreground/50 shrink-0 w-14">
+                    <dt className="text-muted-foreground shrink-0 w-14">
                       上传
                     </dt>
-                    <dd className="text-xs text-muted-foreground/60 flex items-center gap-1">
+                    <dd className="text-xs text-muted-foreground flex items-center gap-1">
                       <Calendar size={11} />
                       {formatDate(tab.createdAt)}
                     </dd>
@@ -358,7 +356,7 @@ function GuitarTabDetailPage() {
             {/* 上传者信息 */}
             {tab.uploaderName && (
               <div className="rounded-2xl border border-border/30 bg-card/50 p-5">
-                <h2 className="text-sm font-mono uppercase tracking-widest text-muted-foreground/50 mb-3">
+                <h2 className="text-sm font-mono uppercase tracking-widest text-muted-foreground mb-3">
                   上传者
                 </h2>
                 <div className="flex items-center gap-3">
@@ -370,7 +368,7 @@ function GuitarTabDetailPage() {
                     />
                   ) : (
                     <div className="w-9 h-9 rounded-full bg-muted/40 flex items-center justify-center">
-                      <User size={16} className="text-muted-foreground/40" />
+                      <User size={16} className="text-muted-foreground" />
                     </div>
                   )}
                   <span className="text-sm font-medium">
@@ -391,7 +389,7 @@ function GuitarTabDetailPage() {
                 "apple-fade-up 800ms var(--ease-spring-soft) 450ms both",
             }}
           >
-            <h2 className="text-sm font-mono uppercase tracking-widest text-muted-foreground/50 mb-4 flex items-center gap-2">
+            <h2 className="text-sm font-mono uppercase tracking-widest text-muted-foreground mb-4 flex items-center gap-2">
               <Music2 size={14} className="text-accent/50" />
               其他版本
             </h2>
@@ -414,10 +412,7 @@ function GuitarTabDetailPage() {
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center">
-                        <Guitar
-                          size={16}
-                          className="text-muted-foreground/30"
-                        />
+                        <Guitar size={16} className="text-muted-foreground" />
                       </div>
                     )}
                   </div>
@@ -426,7 +421,7 @@ function GuitarTabDetailPage() {
                     <p className="text-sm font-medium truncate group-hover:text-accent transition-colors duration-200">
                       {related.fileName}
                     </p>
-                    <div className="flex items-center gap-3 text-[10px] text-muted-foreground/50 font-mono mt-0.5">
+                    <div className="flex items-center gap-3 text-[10px] text-muted-foreground font-mono mt-0.5">
                       {related.trackCount > 0 && (
                         <span>{related.trackCount} 轨</span>
                       )}
