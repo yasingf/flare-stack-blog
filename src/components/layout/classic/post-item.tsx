@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { memo } from "react";
 import type { PostItem as PostItemType } from "@/features/posts/schema/posts.schema";
-import { formatDate } from "@/lib/utils";
+import { formatPublicPostDate } from "@/features/posts/utils/format-public-post-date";
 
 interface PostItemProps {
   post: PostItemType;
@@ -25,7 +25,7 @@ export const PostItem = memo(({ post }: PostItemProps) => {
               dateTime={post.publishedAt?.toISOString()}
               className="whitespace-nowrap"
             >
-              {formatDate(post.publishedAt)}
+              {formatPublicPostDate(post.publishedAt)}
             </time>
             {post.tags && post.tags.length > 0 && (
               <>

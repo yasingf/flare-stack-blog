@@ -5,13 +5,17 @@ import type { PostItem } from "../schema/posts.schema";
 import { formatPublicPostDate } from "../utils/format-public-post-date";
 import { PostCard } from "./post-card";
 import { Footer } from "@/components/layout/footer";
+import { Footer as ClassicFooter } from "@/components/layout/classic/footer";
+import { PostItem as ClassicPostItem } from "@/components/layout/classic/post-item";
 import { PostMeta } from "./post-meta";
 import { ArchivePost } from "./archive/archive-post";
 
 vi.mock("@tanstack/react-router", async () => ({
   ...(await vi.importActual("@tanstack/react-router")),
   useLoaderData: () => ({ currentYear: 2026 }),
-  useRouteContext: () => ({ siteConfig: { author: "Test author" } }),
+  useRouteContext: () => ({
+    siteConfig: { author: "Test author", social: [] },
+  }),
   Link: ({ children }: { children: ReactNode }) =>
     createElement("a", null, children),
 }));
@@ -57,6 +61,7 @@ it("renders public post metadata and archive dates on the server", () => {
 it("keeps server and visitor dates identical across timezone and year boundaries", () => {
   const render = () => [
     renderToString(createElement(PostCard, { post })),
+    renderToString(createElement(ClassicPostItem, { post })),
     renderToString(createElement(PostMeta, { post })),
     renderToString(createElement(ArchivePost, { post })),
   ];
@@ -67,6 +72,7 @@ it("keeps server and visitor dates identical across timezone and year boundaries
   process.env.TZ = "America/Los_Angeles";
   expect(render()).toEqual(server);
   expect(server[0]).toContain("12/31/2026");
+  expect(server[1]).toContain("12/31/2026");
 });
 
 it("keeps both localized public date styles and missing-date behavior", () => {
@@ -83,6 +89,11 @@ it("keeps both localized public date styles and missing-date behavior", () => {
 it("renders the footer copyright using the serialized server year even across New Year", () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2027-01-01T00:00:01Z"));
+  const classic = renderToString(
+    createElement(ClassicFooter, { navOptions: [] }),
+  );
+  expect(classic).toContain("2026");
+  expect(classic).not.toContain("2027");
   const html = renderToString(createElement(Footer, { navOptions: [] }));
   expect(html).toContain("2026");
   expect(html).toContain("Test author");

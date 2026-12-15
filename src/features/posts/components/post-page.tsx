@@ -15,7 +15,7 @@ interface PostPageProps {
 }
 import { ContentRenderer } from "@/features/posts/components/content/content-renderer";
 import { Button } from "@/components/ui/button";
-import { formatDate } from "@/lib/utils";
+import { formatPublicPostDate } from "@/features/posts/utils/format-public-post-date";
 import { authClient } from "@/lib/auth/auth-client";
 
 export function PostPage({ post }: PostPageProps) {
@@ -256,9 +256,5 @@ export function PostPage({ post }: PostPageProps) {
 function PostDate({ value }: { value: Date | string | null | undefined }) {
   if (!value) return null;
   const iso = new Date(value).toISOString();
-  return (
-    <time dateTime={iso} suppressHydrationWarning>
-      {formatDate(value)}
-    </time>
-  );
+  return <time dateTime={iso}>{formatPublicPostDate(value)}</time>;
 }

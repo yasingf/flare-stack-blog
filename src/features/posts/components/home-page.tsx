@@ -14,7 +14,7 @@ interface HomePageProps {
 }
 import { useClassicConfig } from "@/components/layout/classic/classic-config";
 import { PostItem } from "@/components/layout/classic/post-item";
-import { formatDate } from "@/lib/utils";
+import { formatPublicPostDate } from "@/features/posts/utils/format-public-post-date";
 
 export function HomePage({
   posts,
@@ -176,7 +176,7 @@ export function HomePage({
           },
           {
             icon: <span className="text-accent/70 text-xs">✦</span>,
-            value: latestDate ? formatDate(latestDate) : "—",
+            value: latestDate ? formatPublicPostDate(latestDate) : "—",
             label: "最近发布",
             wide: true,
           },

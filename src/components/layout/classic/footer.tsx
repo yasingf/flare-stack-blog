@@ -1,3 +1,4 @@
+import { useLoaderData } from "@tanstack/react-router";
 import type { NavOption } from "@/components/layout/layout-props";
 import { useClassicConfig } from "./classic-config";
 
@@ -7,6 +8,7 @@ interface FooterProps {
 
 export function Footer({ navOptions }: FooterProps) {
   const blogConfig = useClassicConfig();
+  const { currentYear } = useLoaderData({ from: "__root__" });
   return (
     <footer className="border-t border-border/30 bg-card/50 backdrop-blur-sm py-16 mt-32">
       <div className="max-w-3xl mx-auto px-6 md:px-0 flex flex-col md:flex-row justify-between items-center gap-8">
@@ -16,7 +18,7 @@ export function Footer({ navOptions }: FooterProps) {
             [ {blogConfig.name} ]
           </span>
           <span className="font-mono text-xs text-muted-foreground tracking-widest uppercase">
-            © {new Date().getFullYear()} {blogConfig.author}.
+            © {currentYear} {blogConfig.author}.
           </span>
         </div>
 

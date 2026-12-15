@@ -1,7 +1,7 @@
 import { useEffect, type RefObject } from "react";
 import { toast } from "sonner";
 import { m } from "@/paraglide/messages";
-import { useJumpToHeading } from "./use-jump-to-heading";
+import { keepHeadingInPlace, useJumpToHeading } from "./use-jump-to-heading";
 
 /**
  * A plain click on a heading's `#` copies that section's link and jumps to
@@ -13,6 +13,10 @@ export function useHeadingAnchors(containerRef: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
+
+    // A reader can also arrive directly via a copied section URL.
+    const target = container.querySelector<HTMLElement>(":target");
+    const stop = target ? keepHeadingInPlace(target) : undefined;
 
     const onClick = (event: MouseEvent) => {
       if (
@@ -40,6 +44,9 @@ export function useHeadingAnchors(containerRef: RefObject<HTMLElement | null>) {
     };
 
     container.addEventListener("click", onClick);
-    return () => container.removeEventListener("click", onClick);
+    return () => {
+      stop?.();
+      container.removeEventListener("click", onClick);
+    };
   }, [containerRef, jumpToHeading]);
 }

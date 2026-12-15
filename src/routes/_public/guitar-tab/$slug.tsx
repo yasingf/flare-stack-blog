@@ -1,3 +1,4 @@
+import { formatPublicPostDate } from "@/features/posts/utils/format-public-post-date";
 import { siteDomainQuery } from "@/features/config/queries";
 import { buildCanonicalUrl, publicPageHead } from "@/lib/seo";
 import { getOptimizedImageUrl } from "@/features/media/utils/media.utils";
@@ -117,15 +118,6 @@ function GuitarTabDetailPage() {
     if (count >= 10000) return `${(count / 10000).toFixed(1)}万`;
     if (count >= 1000) return `${(count / 1000).toFixed(1)}k`;
     return String(count);
-  };
-
-  const formatDate = (date: Date | string) => {
-    const d = new Date(date);
-    return d.toLocaleDateString("zh-CN", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
   };
 
   return (
@@ -346,7 +338,9 @@ function GuitarTabDetailPage() {
                     </dt>
                     <dd className="text-xs text-muted-foreground flex items-center gap-1">
                       <Calendar size={11} />
-                      {formatDate(tab.createdAt)}
+                      <time dateTime={new Date(tab.createdAt).toISOString()}>
+                        {formatPublicPostDate(tab.createdAt, { locale: "zh" })}
+                      </time>
                     </dd>
                   </div>
                 )}
