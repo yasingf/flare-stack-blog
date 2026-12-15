@@ -516,6 +516,12 @@
   background-color: rgba(255, 255, 255, 0.6);
 }
 
+/* Long paths in inline code should wrap, while fenced code keeps its own scroll. */
+#post-content :not(pre) > code {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 .fuwari-custom-md {
   --tw-prose-body: rgb(0 0 0 / 0.9);
   --tw-prose-headings: rgb(0 0 0 / 0.9);
@@ -591,8 +597,6 @@
   }
 
   :not(pre) > code {
-    overflow-wrap: anywhere;
-    white-space: normal;
     @apply bg-(--fuwari-inline-code-bg) text-(--fuwari-inline-code-color) px-1 py-0.5 rounded-md overflow-hidden;
   }
   code {
