@@ -12,6 +12,7 @@ export default defineConfig(async () => {
     define: {
       __APP_VERSION__: JSON.stringify(packageJson.version),
       __BUILD_ID__: JSON.stringify("test"),
+      __APP_COMMIT__: JSON.stringify("a".repeat(40)),
     },
     plugins: [
       cloudflareTest({

@@ -35,12 +35,12 @@ export const Route = createFileRoute("/_public/")({
         replace: true,
       });
     }
-    const site = context.siteConfig.title;
+    const { title, description } = context.siteConfig;
     const pageLabel =
       posts.page > 1 ? m.seo_page_number({ page: posts.page }) : "";
     return {
-      title: [site, m.seo_home_title(), pageLabel].filter(Boolean).join(" · "),
-      description: m.seo_home_desc({ site }),
+      title: pageLabel ? `${title} · ${pageLabel}` : title,
+      description,
       canonicalHref: buildCanonicalUrl(domain, "/", {
         page: posts.page === 1 ? undefined : String(posts.page),
       }),

@@ -667,39 +667,24 @@ describe("Dashboard overview", () => {
     expect(overview.popularity.state).toBe("missing");
   });
 
-  it("announces a newer release only from the cached version check", async () => {
+  it("shows only cached changes since the current deployment on our branch", async () => {
     const fetch = vi.spyOn(globalThis, "fetch");
+    const key = VERSION_CACHE_KEYS.latestCommit(__APP_COMMIT__);
+    const latest = "b".repeat(40);
     let overview = await getDashboardOverview(adminContext);
     expect(overview.update).toBeNull();
 
-    await kvStore.put(
-      adminContext,
-      VERSION_CACHE_KEYS.latestRelease,
-      JSON.stringify({
-        version: "v99.0.0",
-        releaseUrl:
-          "https://github.com/du2333/flare-stack-blog/releases/tag/v99.0.0",
-      }),
-    );
+    await kvStore.put(adminContext, key, JSON.stringify(latest));
     overview = await getDashboardOverview(adminContext);
     expect(overview.update).toEqual({
-      latestVersion: "v99.0.0",
-      releaseUrl:
-        "https://github.com/du2333/flare-stack-blog/releases/tag/v99.0.0",
+      latestVersion: latest,
+      releaseUrl: `https://github.com/yasingf/flare-stack-blog/compare/${__APP_COMMIT__}...${latest}`,
     });
-
-    await kvStore.put(
-      adminContext,
-      VERSION_CACHE_KEYS.latestRelease,
-      JSON.stringify({
-        version: `v${__APP_VERSION__}`,
-        releaseUrl: `https://github.com/du2333/flare-stack-blog/releases/tag/v${__APP_VERSION__}`,
-      }),
-    );
+    await kvStore.put(adminContext, key, JSON.stringify(__APP_COMMIT__));
     overview = await getDashboardOverview(adminContext);
     expect(overview.update).toBeNull();
     expect(fetch).not.toHaveBeenCalled();
-    await kvStore.remove(adminContext, VERSION_CACHE_KEYS.latestRelease);
+    await kvStore.remove(adminContext, key);
   });
 
   it("surfaces a failed popularity sync", async () => {

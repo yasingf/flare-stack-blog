@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createVersionChecker,
-  fetchLatestReleaseFromGitHub,
+  fetchLatestCommitFromGitHub,
 } from "./service/version.service";
 import { VERSION_CACHE_KEYS } from "./version.schema";
 
@@ -40,245 +40,184 @@ function createVersionContext() {
   };
 }
 
-function release(version: string) {
-  return {
-    version,
-    releaseUrl: `https://github.com/du2333/flare-stack-blog/releases/tag/${version}`,
-  };
+const running = "a".repeat(40);
+const newer = "b".repeat(40);
+const repo = "yasingf/flare-stack-blog";
+
+function checkerFor(sha: string, fetchLatestCommit = vi.fn(async () => newer)) {
+  return createVersionChecker({
+    getCurrentVersion: () => sha,
+    fetchLatestCommit,
+  });
 }
 
-describe("version checker", () => {
-  it.each([
-    ["1.5.2", "v1.5.3", true],
-    ["1.5.2", "v2.0.0", true],
-    ["1.5.2", "v1.5.2", false],
-    ["1.5.2", "v1.4.9", false],
-  ])(
-    "compares running release %s with application release %s",
-    async (currentVersion, latestVersion, hasUpdate) => {
-      const { context } = createVersionContext();
-      const checker = createVersionChecker({
-        getCurrentVersion: () => currentVersion,
-        fetchLatestRelease: vi.fn(async () => release(latestVersion)),
-      });
-
-      const result = await checker.refresh(context);
-
-      expect(result.error).toBeNull();
-      expect(result.data).toMatchObject({
-        currentVersion,
-        latestVersion,
-        hasUpdate,
-      });
-    },
-  );
-
-  it.each(["v1.5.3-beta.1", "1.5.3", "release-1.5.3"])(
-    "rejects non-application release tag %s",
-    async (latestVersion) => {
-      const { context } = createVersionContext();
-      const checker = createVersionChecker({
-        getCurrentVersion: () => "1.5.2",
-        fetchLatestRelease: vi.fn(async () => release(latestVersion)),
-      });
-
-      const result = await checker.refresh(context);
-
-      expect(result).toEqual({
-        data: null,
-        error: { reason: "FETCH_FAILED" },
-      });
-    },
-  );
-
-  it("rejects a non-stable running release", async () => {
+describe("blog version checker", () => {
+  it("points to the fork diff, and the deployed commit when in sync", async () => {
     const { context } = createVersionContext();
-    const checker = createVersionChecker({
-      getCurrentVersion: () => "1.5.2-beta.1",
-      fetchLatestRelease: vi.fn(async () => release("v1.5.3")),
+    expect((await checkerFor(running).refresh(context)).data).toEqual({
+      latestVersion: newer,
+      currentVersion: running,
+      hasUpdate: true,
+      releaseUrl: `https://github.com/${repo}/compare/${running}...${newer}`,
     });
-
-    const result = await checker.refresh(context);
-
-    expect(result).toEqual({
-      data: null,
-      error: { reason: "FETCH_FAILED" },
-    });
-  });
-
-  it("caches only the application release and recomputes status after deployment", async () => {
-    const { context, values, flushBackgroundTasks } = createVersionContext();
-    const fetchLatestRelease = vi.fn(async () => release("v1.5.3"));
-    const oldDeployment = createVersionChecker({
-      getCurrentVersion: () => "1.5.2",
-      fetchLatestRelease,
-    });
-
-    const oldResult = await oldDeployment.check(context);
-    await flushBackgroundTasks();
-
-    expect(oldResult.data?.hasUpdate).toBe(true);
-    expect(
-      JSON.parse(values.get(VERSION_CACHE_KEYS.latestRelease.join(":")) ?? ""),
-    ).toEqual(release("v1.5.3"));
-
-    const newDeployment = createVersionChecker({
-      getCurrentVersion: () => "1.5.3",
-      fetchLatestRelease: vi.fn(async () => {
-        throw new Error("cache should be reused");
-      }),
-    });
-
-    const newResult = await newDeployment.check(context);
-
-    expect(newResult.data).toMatchObject({
-      currentVersion: "1.5.3",
-      latestVersion: "v1.5.3",
+    expect((await checkerFor(newer).refresh(context)).data).toEqual({
+      latestVersion: newer,
+      currentVersion: newer,
       hasUpdate: false,
+      releaseUrl: `https://github.com/${repo}/commit/${newer}`,
     });
-    expect(fetchLatestRelease).toHaveBeenCalledOnce();
   });
 
-  it("refreshes the application release and replaces the cache", async () => {
+  it.each(["", "v3.6.1", "3.6.1", "abc123", "x".repeat(40)])(
+    "rejects invalid build or remote IDs (%s)",
+    async (value) => {
+      const { context } = createVersionContext();
+      const read = vi.fn(async () => value);
+      expect((await checkerFor(value, read).check(context)).error).toEqual({
+        reason: "FETCH_FAILED",
+      });
+      expect(read).not.toHaveBeenCalled();
+      expect((await checkerFor(running, read).refresh(context)).error).toEqual({
+        reason: "FETCH_FAILED",
+      });
+    },
+  );
+
+  it("does not reuse the old upstream release or another deployment's result", async () => {
     const { context, values, flushBackgroundTasks } = createVersionContext();
     values.set(
-      VERSION_CACHE_KEYS.latestRelease.join(":"),
-      JSON.stringify(release("v1.5.3")),
+      "version:latest-release",
+      JSON.stringify({
+        version: "v99.0.0",
+        releaseUrl: "https://example.org/releases/tag/v99.0.0",
+      }),
     );
-    const fetchLatestRelease = vi.fn(async () => release("v1.6.0"));
-    const checker = createVersionChecker({
-      getCurrentVersion: () => "1.5.2",
-      fetchLatestRelease,
-    });
-
-    const result = await checker.refresh(context);
+    values.set("version:recent-failure", "1");
+    const read = vi.fn(async () => newer);
+    const old = checkerFor(running, read);
+    expect(await old.cached(context)).toBeNull();
+    expect((await old.check(context)).data?.hasUpdate).toBe(true);
     await flushBackgroundTasks();
-
-    expect(result.data).toMatchObject({
-      latestVersion: "v1.6.0",
-      hasUpdate: true,
-    });
-    expect(fetchLatestRelease).toHaveBeenCalledOnce();
-    expect(
-      JSON.parse(values.get(VERSION_CACHE_KEYS.latestRelease.join(":")) ?? ""),
-    ).toEqual(release("v1.6.0"));
+    expect((await old.check(context)).data?.hasUpdate).toBe(true);
+    expect(read).toHaveBeenCalledOnce();
+    const current = checkerFor(newer, read);
+    expect(await current.cached(context)).toBeNull();
+    expect((await current.check(context)).data?.hasUpdate).toBe(false);
+    expect(read).toHaveBeenCalledTimes(2);
   });
 
-  it("reads a cached release without calling GitHub", async () => {
-    const { context, values } = createVersionContext();
-    const fetchLatestRelease = vi.fn(async () => release("v1.6.0"));
-    const checker = createVersionChecker({
-      getCurrentVersion: () => "1.5.2",
-      fetchLatestRelease,
-    });
-
+  it("lets a forced check bypass the cache and replace its value", async () => {
+    const { context, values, flushBackgroundTasks } = createVersionContext();
+    const read = vi.fn(async () => newer);
+    const checker = checkerFor(running, read);
+    const key = VERSION_CACHE_KEYS.latestCommit(running).join(":");
+    values.set(key, JSON.stringify(running));
+    expect((await checker.cached(context))?.hasUpdate).toBe(false);
+    expect(read).not.toHaveBeenCalled();
+    expect((await checker.refresh(context)).data?.hasUpdate).toBe(true);
+    await flushBackgroundTasks();
+    expect((await checker.cached(context))?.latestVersion).toBe(newer);
+    values.set(key, "invalid json");
     expect(await checker.cached(context)).toBeNull();
-
-    values.set(
-      VERSION_CACHE_KEYS.latestRelease.join(":"),
-      JSON.stringify(release("v1.5.3")),
-    );
-    expect(await checker.cached(context)).toMatchObject({
-      latestVersion: "v1.5.3",
-      currentVersion: "1.5.2",
-      hasUpdate: true,
-    });
-
-    values.set(VERSION_CACHE_KEYS.latestRelease.join(":"), "not json");
-    expect(await checker.cached(context)).toBeNull();
-    expect(fetchLatestRelease).not.toHaveBeenCalled();
+    expect(read).toHaveBeenCalledOnce();
   });
 
-  it("remembers a failed check and only retries on refresh", async () => {
+  it("remembers failures without blocking a manual retry", async () => {
     const { context, flushBackgroundTasks } = createVersionContext();
-    const fetchLatestRelease = vi.fn(async () => {
-      throw new Error("GitHub API error: 403");
-    });
-    const checker = createVersionChecker({
-      getCurrentVersion: () => "1.5.2",
-      fetchLatestRelease,
-    });
-
-    expect((await checker.check(context)).error).toEqual({
+    const read = vi
+      .fn(async () => newer)
+      .mockRejectedValueOnce(new Error("network"));
+    const checker = checkerFor(running, read);
+    expect((await checker.check(context)).error).toMatchObject({
       reason: "FETCH_FAILED",
     });
     await flushBackgroundTasks();
-    expect((await checker.check(context)).error).toEqual({
+    expect((await checker.check(context)).error).toMatchObject({
       reason: "FETCH_FAILED",
     });
-    expect(fetchLatestRelease).toHaveBeenCalledOnce();
-
-    await checker.refresh(context);
-    expect(fetchLatestRelease).toHaveBeenCalledTimes(2);
+    expect(read).toHaveBeenCalledOnce();
+    expect((await checker.refresh(context)).data?.latestVersion).toBe(newer);
+    await flushBackgroundTasks();
+    expect((await checker.check(context)).data?.latestVersion).toBe(newer);
+    expect(read).toHaveBeenCalledTimes(2);
   });
 });
 
-describe("fetchLatestReleaseFromGitHub", () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
+describe("GitHub main branch comparison", () => {
+  afterEach(() => vi.unstubAllGlobals());
 
-  const RELEASE_PAGE =
-    "https://github.com/du2333/flare-stack-blog/releases/latest";
-
-  function redirectToTag(tag: string) {
-    return new Response(null, {
-      status: 302,
-      headers: {
-        location: `https://github.com/du2333/flare-stack-blog/releases/tag/${tag}`,
-      },
+  function compare(status: string, base: string, ancestor = running) {
+    return Response.json({
+      status,
+      base_commit: { sha: base },
+      merge_base_commit: { sha: ancestor },
     });
   }
-
-  it("reads the latest tag from the release page redirect without a token", async () => {
-    const fetch = vi.fn(async () => redirectToTag("v3.1.2"));
-    vi.stubGlobal("fetch", fetch);
-
-    await expect(fetchLatestReleaseFromGitHub(undefined)).resolves.toEqual(
-      release("v3.1.2"),
+  function feed(...commits: string[]) {
+    return new Response(
+      `<feed>${commits.map((sha) => `<entry>\n  <id>tag:github.com,2008:Grit::Commit/${sha}</id></entry>`).join("")}</feed>`,
     );
-    expect(fetch).toHaveBeenCalledOnce();
-    expect(fetch).toHaveBeenCalledWith(
-      RELEASE_PAGE,
-      expect.objectContaining({ method: "HEAD", redirect: "manual" }),
-    );
-  });
+  }
 
-  it("uses the API with a token", async () => {
-    const fetch = vi.fn(async () =>
-      Response.json({
-        tag_name: "v3.1.2",
-        html_url:
-          "https://github.com/du2333/flare-stack-blog/releases/tag/v3.1.2",
-      }),
-    );
-    vi.stubGlobal("fetch", fetch);
+  it.each([
+    ["identical", running],
+    ["behind", newer],
+  ])(
+    "compares the running build against our main branch (%s)",
+    async (status, sha) => {
+      const fetch = vi.fn(async () => compare(status, sha));
+      vi.stubGlobal("fetch", fetch);
+      expect(await fetchLatestCommitFromGitHub(running)).toBe(sha);
+      expect(fetch).toHaveBeenCalledWith(
+        `https://api.github.com/repos/${repo}/compare/main...${running}?per_page=1`,
+        expect.objectContaining({ redirect: "error" }),
+      );
+    },
+  );
+  it.each([
+    ["diverged", newer],
+    ["ahead", newer],
+    ["behind", running],
+    ["identical", newer],
+  ])(
+    "does not mistake an unexpected %s result for a confirmed update",
+    async (status, sha) => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => compare(status, sha)),
+      );
+      await expect(fetchLatestCommitFromGitHub(running)).rejects.toThrow();
+    },
+  );
 
-    await expect(fetchLatestReleaseFromGitHub("token")).resolves.toEqual(
-      release("v3.1.2"),
-    );
-    expect(fetch).toHaveBeenCalledOnce();
-  });
-
-  it("falls back to the release page when the API fails", async () => {
-    const fetch = vi
-      .fn()
-      .mockResolvedValueOnce(new Response("rate limited", { status: 403 }))
-      .mockResolvedValueOnce(redirectToTag("v3.1.2"));
-    vi.stubGlobal("fetch", fetch);
-
-    await expect(fetchLatestReleaseFromGitHub("token")).resolves.toEqual(
-      release("v3.1.2"),
-    );
-    expect(fetch).toHaveBeenLastCalledWith(RELEASE_PAGE, expect.anything());
-  });
-
-  it("fails when the release page does not redirect to a tag", async () => {
+  it("rejects an unrelated merge base", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => new Response("", { status: 429 })),
+      vi.fn(async () => compare("behind", newer, "c".repeat(40))),
     );
-
-    await expect(fetchLatestReleaseFromGitHub(undefined)).rejects.toThrow();
+    await expect(fetchLatestCommitFromGitHub(running)).rejects.toThrow();
+  });
+  it("falls back to recent main history without forwarding the API token", async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 403 }))
+      .mockResolvedValueOnce(feed(newer, running));
+    vi.stubGlobal("fetch", fetch);
+    expect(await fetchLatestCommitFromGitHub(running, "token")).toBe(newer);
+    expect(fetch.mock.calls[0][1].headers.Authorization).toBe("Bearer token");
+    expect(fetch.mock.calls[1][0]).toBe(
+      `https://github.com/${repo}/commits/main.atom`,
+    );
+    expect(fetch.mock.calls[1][1].headers).not.toHaveProperty("Authorization");
+  });
+  it("rejects an inconclusive feed instead of announcing a false update", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockRejectedValueOnce(new Error("timeout"))
+        .mockResolvedValueOnce(feed(newer)),
+    );
+    await expect(fetchLatestCommitFromGitHub(running)).rejects.toThrow();
   });
 });

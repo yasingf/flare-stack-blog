@@ -22,42 +22,45 @@ function createMemoryStorage(): NoticeStorage & {
 }
 
 describe("update notice", () => {
-  it("shows a new application release immediately", () => {
+  const prior = "1".repeat(40);
+  const current = "2".repeat(40);
+  const next = "3".repeat(40);
+  it("shows a new blog commit immediately", () => {
     const storage = createMemoryStorage();
-    recordUpdateNoticeShown(storage, "v1.5.3", 1_000);
+    recordUpdateNoticeShown(storage, prior, 1_000);
 
-    expect(shouldShowUpdateNotice(storage, "v1.6.0", 2_000)).toBe(true);
+    expect(shouldShowUpdateNotice(storage, current, 2_000)).toBe(true);
   });
 
-  it("shows the same release at most once per day", () => {
+  it("shows the same commit at most once per day", () => {
     const storage = createMemoryStorage();
-    recordUpdateNoticeShown(storage, "v1.6.0", 1_000);
+    recordUpdateNoticeShown(storage, current, 1_000);
 
-    expect(shouldShowUpdateNotice(storage, "v1.6.0", 2_000)).toBe(false);
-    expect(
-      shouldShowUpdateNotice(storage, "v1.6.0", 1_000 + ms("1d") + 1),
-    ).toBe(true);
+    expect(shouldShowUpdateNotice(storage, current, 2_000)).toBe(false);
+    expect(shouldShowUpdateNotice(storage, current, 1_000 + ms("1d") + 1)).toBe(
+      true,
+    );
   });
 
-  it("ignores only the selected release", () => {
+  it("ignores only the selected commit", () => {
     const storage = createMemoryStorage();
-    recordUpdateNoticeShown(storage, "v1.6.0", 1_000);
-    ignoreUpdateNotice(storage, "v1.6.0");
+    recordUpdateNoticeShown(storage, current, 1_000);
+    ignoreUpdateNotice(storage, current);
 
-    expect(shouldShowUpdateNotice(storage, "v1.6.0", 1_000 + ms("2d"))).toBe(
+    expect(shouldShowUpdateNotice(storage, current, 1_000 + ms("2d"))).toBe(
       false,
     );
-    expect(shouldShowUpdateNotice(storage, "v1.7.0", 2_000)).toBe(true);
+    expect(shouldShowUpdateNotice(storage, next, 2_000)).toBe(true);
   });
 
-  it("preserves ignore state when a manual check shows the same release", () => {
+  it("preserves ignore state when a manual check shows the same commit", () => {
     const storage = createMemoryStorage();
-    recordUpdateNoticeShown(storage, "v1.6.0", 1_000);
-    ignoreUpdateNotice(storage, "v1.6.0");
+    recordUpdateNoticeShown(storage, current, 1_000);
+    ignoreUpdateNotice(storage, current);
 
-    recordUpdateNoticeShown(storage, "v1.6.0", 2_000);
+    recordUpdateNoticeShown(storage, current, 2_000);
 
-    expect(shouldShowUpdateNotice(storage, "v1.6.0", 2_000 + ms("2d"))).toBe(
+    expect(shouldShowUpdateNotice(storage, current, 2_000 + ms("2d"))).toBe(
       false,
     );
   });
@@ -66,7 +69,7 @@ describe("update notice", () => {
     const storage = createMemoryStorage();
     storage.values.set(UPDATE_NOTICE_STORAGE_KEY, "not json");
 
-    expect(shouldShowUpdateNotice(storage, "v1.6.0", 1_000)).toBe(true);
+    expect(shouldShowUpdateNotice(storage, current, 1_000)).toBe(true);
     expect(storage.values.has(UPDATE_NOTICE_STORAGE_KEY)).toBe(false);
   });
 });

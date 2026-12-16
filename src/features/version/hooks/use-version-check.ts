@@ -1,3 +1,4 @@
+import { shortCommit } from "@/features/version/version.schema";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { toast } from "sonner";
@@ -25,7 +26,7 @@ export function useVersionCheck() {
 
     toast(m.version_toast_available(), {
       description: m.version_toast_available_desc({
-        version: data.latestVersion,
+        version: shortCommit(data.latestVersion),
       }),
       action: {
         label: m.version_action_view(),

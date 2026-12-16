@@ -1,3 +1,8 @@
+import {
+  BLOG_REPOSITORY,
+  DEPLOY_BRANCH,
+  shortCommit,
+} from "@/features/version/version.schema";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -18,7 +23,7 @@ export function VersionMaintenance() {
         recordUpdateNoticeShown(localStorage, result.latestVersion);
         toast.info(m.settings_maintenance_version_toast_new(), {
           description: m.settings_maintenance_version_toast_new_desc({
-            version: result.latestVersion,
+            version: shortCommit(result.latestVersion),
           }),
           action: {
             label: m.settings_maintenance_version_action_view(),
@@ -29,7 +34,7 @@ export function VersionMaintenance() {
       }
       toast.success(m.settings_maintenance_version_toast_latest(), {
         description: m.settings_maintenance_version_toast_latest_desc({
-          version: result.currentVersion,
+          version: shortCommit(result.currentVersion),
         }),
       });
     },
@@ -46,8 +51,11 @@ export function VersionMaintenance() {
         <p className="text-sm font-medium fuwari-text-90">
           {m.settings_maintenance_version_title()}
         </p>
-        <p className="text-xs fuwari-text-50">
-          {m.settings_maintenance_version_desc({ version: __APP_VERSION__ })}
+        <p className="text-xs fuwari-text-50 [overflow-wrap:anywhere]">
+          {m.settings_maintenance_version_desc({
+            version: shortCommit(__APP_COMMIT__) || "—",
+            source: `${BLOG_REPOSITORY}/${DEPLOY_BRANCH}`,
+          })}
         </p>
         {checkUpdateMutation.isSuccess && checkUpdateMutation.data && (
           <StatusText className="mt-2">
@@ -59,12 +67,12 @@ export function VersionMaintenance() {
                 className="text-(--fuwari-primary)"
               >
                 {m.settings_maintenance_version_toast_new_desc({
-                  version: checkUpdateMutation.data.latestVersion,
+                  version: shortCommit(checkUpdateMutation.data.latestVersion),
                 })}
               </a>
             ) : (
               m.settings_maintenance_version_toast_latest_desc({
-                version: checkUpdateMutation.data.currentVersion,
+                version: shortCommit(checkUpdateMutation.data.currentVersion),
               })
             )}
           </StatusText>

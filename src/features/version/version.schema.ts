@@ -1,34 +1,26 @@
 import { z } from "zod";
 
-export const ApplicationReleaseVersionSchema = z
-  .string()
-  .regex(/^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
+export const BLOG_REPOSITORY = "yasingf/flare-stack-blog";
+export const DEPLOY_BRANCH = "main";
+export const CommitShaSchema = z.string().regex(/^[0-9a-f]{40}$/);
 
-export const RunningApplicationReleaseVersionSchema = z
-  .string()
-  .regex(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
+export function shortCommit(sha: string) {
+  return sha.slice(0, 8);
+}
 
-export const ApplicationReleaseSchema = z.object({
-  version: ApplicationReleaseVersionSchema,
-  releaseUrl: z.url(),
-});
-
+// Preserve the admin API field names. Version values identify the exact builds
+// even when several deployments have the same package.json version.
 export const UpdateCheckResultSchema = z.object({
-  latestVersion: ApplicationReleaseVersionSchema,
-  currentVersion: RunningApplicationReleaseVersionSchema,
+  latestVersion: CommitShaSchema,
+  currentVersion: CommitShaSchema,
   hasUpdate: z.boolean(),
   releaseUrl: z.url(),
 });
-
-export const GitHubReleaseSchema = z.object({
-  tag_name: ApplicationReleaseVersionSchema,
-  html_url: z.url(),
-});
-
-export type ApplicationRelease = z.infer<typeof ApplicationReleaseSchema>;
 export type UpdateCheckResult = z.infer<typeof UpdateCheckResultSchema>;
 
+const source = ["version", BLOG_REPOSITORY, DEPLOY_BRANCH] as const;
 export const VERSION_CACHE_KEYS = {
-  latestRelease: ["version", "latest-release"] as const,
-  recentFailure: ["version", "recent-failure"] as const,
-} as const;
+  latestCommit: (deployed: string) => [...source, deployed, "latest"] as const,
+  recentFailure: (deployed: string) =>
+    [...source, deployed, "recent-failure"] as const,
+};

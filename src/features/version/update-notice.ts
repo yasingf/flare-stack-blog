@@ -1,13 +1,13 @@
 import { z } from "zod";
 import { ms } from "@/lib/duration";
-import { ApplicationReleaseVersionSchema } from "./version.schema";
+import { CommitShaSchema } from "./version.schema";
 
-export const UPDATE_NOTICE_STORAGE_KEY = "version_update_notice";
+export const UPDATE_NOTICE_STORAGE_KEY = "blog_commit_update_notice";
 
 type NoticeStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 const UpdateNoticeStateSchema = z.object({
-  version: ApplicationReleaseVersionSchema,
+  version: CommitShaSchema,
   lastShownAt: z.number().finite().nonnegative(),
   ignored: z.boolean(),
 });
@@ -32,7 +32,7 @@ export function recordUpdateNoticeShown(
 ) {
   const state = readState(storage);
   writeState(storage, {
-    version: ApplicationReleaseVersionSchema.parse(version),
+    version: CommitShaSchema.parse(version),
     lastShownAt: now,
     ignored: state?.version === version ? state.ignored : false,
   });
@@ -42,7 +42,7 @@ export function ignoreUpdateNotice(storage: NoticeStorage, version: string) {
   const state = readState(storage);
   if (!state || state.version !== version) return;
   writeState(storage, {
-    version: ApplicationReleaseVersionSchema.parse(version),
+    version: CommitShaSchema.parse(version),
     lastShownAt: state.lastShownAt,
     ignored: true,
   });

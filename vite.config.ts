@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { alphaTab } from "@coderline/alphatab-vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
@@ -9,9 +10,24 @@ import viteReact from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import packageJson from "./package.json";
 
+function buildCommit() {
+  const sha = process.env.GITHUB_SHA || process.env.WORKERS_CI_COMMIT_SHA;
+  if (sha) return sha;
+  try {
+    return execFileSync("git", ["rev-parse", "HEAD"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    // Source archives have no commit to compare with the production branch.
+    return "";
+  }
+}
+
 const config = defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(packageJson.version),
+    __APP_COMMIT__: JSON.stringify(buildCommit()),
     // Unique per build, so cached pages never outlive the assets they name.
     __BUILD_ID__: JSON.stringify(
       process.env.WORKERS_CI_BUILD_UUID || Date.now().toString(36),

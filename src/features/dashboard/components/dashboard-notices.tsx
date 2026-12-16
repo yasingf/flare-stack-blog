@@ -1,3 +1,4 @@
+import { shortCommit } from "@/features/version/version.schema";
 import { Link } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -130,10 +131,10 @@ export function DashboardNotices({
           icon={Sparkles}
           external
           title={m.admin_overview_update_available({
-            version: update.latestVersion,
+            version: shortCommit(update.latestVersion),
           })}
           description={m.admin_overview_update_available_desc({
-            current: __APP_VERSION__,
+            current: shortCommit(__APP_COMMIT__),
           })}
         />
       </a>,

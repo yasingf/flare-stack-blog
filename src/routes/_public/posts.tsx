@@ -59,11 +59,10 @@ export const Route = createFileRoute("/_public/posts")({
     ]
       .filter(Boolean)
       .join(" · ");
-    const title = filter
-      ? [filter, m.posts_title()].join(" · ")
-      : m.seo_posts_title();
     return {
-      title: [title, siteConfig.title].join(" · "),
+      title: [filter, m.posts_title(), siteConfig.title]
+        .filter(Boolean)
+        .join(" · "),
       description: m.seo_posts_desc({ site: siteConfig.title }),
       canonicalHref: buildCanonicalUrl(domain, "/posts", {
         tagName: deps.tagName,

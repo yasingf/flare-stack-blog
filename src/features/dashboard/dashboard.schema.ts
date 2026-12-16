@@ -77,7 +77,7 @@ export const DashboardOverviewSchema = z.object({
   popularityAlert: z.enum(["failed", "expired"]).nullable(),
   adminEmailNeedsSetup: z.boolean(),
   defaultSiteIdentity: z.boolean(),
-  /** A newer stable release, known only from the version check's cache. */
+  /** A newer main branch commit, read from the version check cache. */
   update: DashboardUpdateSchema.nullable(),
   stats: DashboardStatsSchema,
   popularity: DashboardPopularitySchema,

@@ -1,108 +1,90 @@
+import { z } from "zod";
 import * as kvStore from "@/features/cache/kv-store";
-import type {
-  ApplicationRelease,
-  UpdateCheckResult,
-} from "@/features/version/version.schema";
 import {
-  ApplicationReleaseSchema,
-  GitHubReleaseSchema,
-  RunningApplicationReleaseVersionSchema,
+  BLOG_REPOSITORY,
+  CommitShaSchema,
+  DEPLOY_BRANCH,
   UpdateCheckResultSchema,
   VERSION_CACHE_KEYS,
+  type UpdateCheckResult,
 } from "@/features/version/version.schema";
 import { ms } from "@/lib/duration";
 import { serverEnv } from "@/lib/env/server.env";
 import type { Result } from "@/lib/errors";
 import { err, ok } from "@/lib/errors";
 
-const GITHUB_REPO = "du2333/flare-stack-blog";
-const RELEASE_CACHE_TTL = "6h";
-// A failed check is remembered so every admin page load does not retry it.
-const FAILURE_CACHE_TTL = "30m";
+const REPO_URL = `https://github.com/${BLOG_REPOSITORY}`;
+const COMMIT_TTL = "6h";
+const FAILURE_TTL = "30m";
 const GITHUB_REQUEST_TIMEOUT = ms("5s");
 
 type VersionContext = BaseContext & { executionCtx: ExecutionContext };
-type FetchLatestRelease = (
-  context: VersionContext,
-) => Promise<ApplicationRelease>;
+type CheckResult = Result<UpdateCheckResult, { reason: "FETCH_FAILED" }>;
 
-type CheckForUpdateResult = Result<
-  UpdateCheckResult,
-  { reason: "FETCH_FAILED" }
->;
-
-export type VersionChecker = {
-  check: (context: VersionContext) => Promise<CheckForUpdateResult>;
-  refresh: (context: VersionContext) => Promise<CheckForUpdateResult>;
-  /** The last checked release from the cache; never calls GitHub. */
-  cached: (context: BaseContext) => Promise<UpdateCheckResult | null>;
-};
+function updateResult(
+  currentVersion: string,
+  latestVersion: string,
+): UpdateCheckResult {
+  const hasUpdate = currentVersion !== latestVersion;
+  return UpdateCheckResultSchema.parse({
+    currentVersion,
+    latestVersion,
+    hasUpdate,
+    releaseUrl: hasUpdate
+      ? `${REPO_URL}/compare/${currentVersion}...${latestVersion}`
+      : `${REPO_URL}/commit/${latestVersion}`,
+  });
+}
 
 export function createVersionChecker({
   getCurrentVersion,
-  fetchLatestRelease,
+  fetchLatestCommit,
 }: {
   getCurrentVersion: () => string;
-  fetchLatestRelease: FetchLatestRelease;
-}): VersionChecker {
+  fetchLatestCommit: (
+    context: VersionContext,
+    deployed: string,
+  ) => Promise<string>;
+}) {
   async function resolve(
     context: VersionContext,
     refresh: boolean,
-  ): Promise<CheckForUpdateResult> {
+  ): Promise<CheckResult> {
     try {
-      const runningVersion =
-        RunningApplicationReleaseVersionSchema.parse(getCurrentVersion());
+      const current = CommitShaSchema.parse(getCurrentVersion());
+      const key = VERSION_CACHE_KEYS.latestCommit(current);
+      const failureKey = VERSION_CACHE_KEYS.recentFailure(current);
       const fetcher = async () => {
+        if (!refresh && (await kvStore.get(context, failureKey))) {
+          throw new Error("Previous version check failed. Refresh to retry.");
+        }
         try {
-          return ApplicationReleaseSchema.parse(
-            await fetchLatestRelease(context),
+          return CommitShaSchema.parse(
+            await fetchLatestCommit(context, current),
           );
         } catch (error) {
           context.executionCtx.waitUntil(
-            kvStore.put(context, VERSION_CACHE_KEYS.recentFailure, "1", {
-              ttl: FAILURE_CACHE_TTL,
-            }),
+            kvStore.put(context, failureKey, "1", { ttl: FAILURE_TTL }),
           );
           throw error;
         }
       };
-      let latestRelease: ApplicationRelease;
-
-      if (refresh) {
-        latestRelease = await fetcher();
-        context.executionCtx.waitUntil(
-          kvStore.put(
-            context,
-            VERSION_CACHE_KEYS.latestRelease,
-            JSON.stringify(latestRelease),
-            { ttl: RELEASE_CACHE_TTL },
-          ),
-        );
-      } else {
-        latestRelease = await kvStore.remember(
+      if (!refresh) {
+        const latest = await kvStore.remember(
           context,
-          VERSION_CACHE_KEYS.latestRelease,
-          ApplicationReleaseSchema,
-          async () => {
-            if (await kvStore.get(context, VERSION_CACHE_KEYS.recentFailure)) {
-              throw new Error(
-                "version check failed recently; refresh to retry",
-              );
-            }
-            return await fetcher();
-          },
-          { ttl: RELEASE_CACHE_TTL },
+          key,
+          CommitShaSchema,
+          fetcher,
+          { ttl: COMMIT_TTL },
         );
+        return ok(updateResult(current, latest));
       }
 
-      return ok(
-        UpdateCheckResultSchema.parse({
-          latestVersion: latestRelease.version,
-          currentVersion: runningVersion,
-          hasUpdate: isNewer(latestRelease.version, runningVersion),
-          releaseUrl: latestRelease.releaseUrl,
-        }),
+      const latest = await fetcher();
+      context.executionCtx.waitUntil(
+        kvStore.put(context, key, JSON.stringify(latest), { ttl: COMMIT_TTL }),
       );
+      return ok(updateResult(current, latest));
     } catch (error) {
       console.error(
         JSON.stringify({
@@ -114,132 +96,98 @@ export function createVersionChecker({
     }
   }
 
+  // The overview must never make a network request or show an old build's alert.
   async function cached(
     context: BaseContext,
   ): Promise<UpdateCheckResult | null> {
-    const stored = await kvStore.get(context, VERSION_CACHE_KEYS.latestRelease);
+    const current = CommitShaSchema.safeParse(getCurrentVersion());
+    if (!current.success) return null;
+    const stored = await kvStore.get(
+      context,
+      VERSION_CACHE_KEYS.latestCommit(current.data),
+    );
     if (!stored) return null;
     try {
-      const latestRelease = ApplicationReleaseSchema.parse(JSON.parse(stored));
-      const runningVersion =
-        RunningApplicationReleaseVersionSchema.parse(getCurrentVersion());
-      return UpdateCheckResultSchema.parse({
-        latestVersion: latestRelease.version,
-        currentVersion: runningVersion,
-        hasUpdate: isNewer(latestRelease.version, runningVersion),
-        releaseUrl: latestRelease.releaseUrl,
-      });
+      return updateResult(
+        current.data,
+        CommitShaSchema.parse(JSON.parse(stored)),
+      );
     } catch {
       return null;
     }
   }
-
   return {
-    check: (context) => resolve(context, false),
-    refresh: (context) => resolve(context, true),
+    check: (context: VersionContext) => resolve(context, false),
+    refresh: (context: VersionContext) => resolve(context, true),
     cached,
   };
 }
 
-/**
- * Reads the latest release through the API when a token is set, since the
- * unauthenticated API quota is shared by every Worker on the same egress IP.
- * Otherwise, or when the API fails, reads the tag that the release page
- * redirects to, which does not count against the API quota.
- */
-export async function fetchLatestReleaseFromGitHub(
-  githubToken: string | undefined,
-): Promise<ApplicationRelease> {
-  if (githubToken) {
-    try {
-      return await fetchLatestReleaseFromApi(githubToken);
-    } catch (error) {
-      console.warn(
-        JSON.stringify({
-          message: "github api release lookup failed, using release page",
-          error: error instanceof Error ? error.message : String(error),
-        }),
-      );
-    }
-  }
-  return await fetchLatestReleaseFromReleasePage();
-}
+const ComparisonSchema = z.object({
+  status: z.enum(["identical", "behind"]),
+  base_commit: z.object({ sha: CommitShaSchema }),
+  merge_base_commit: z.object({ sha: CommitShaSchema }),
+});
 
-async function fetchLatestReleaseFromReleasePage(): Promise<ApplicationRelease> {
-  const response = await fetch(
-    `https://github.com/${GITHUB_REPO}/releases/latest`,
-    {
-      method: "HEAD",
-      redirect: "manual",
-      headers: { "User-Agent": "flare-stack-blog" },
-      signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT),
+export async function fetchLatestCommitFromGitHub(
+  deployed: string,
+  token?: string,
+) {
+  CommitShaSchema.parse(deployed);
+  // main is the base: its SHA and the deployed commit's ancestry arrive
+  // together, even when the two commits have identical package versions.
+  const url = `https://api.github.com/repos/${BLOG_REPOSITORY}/compare/${DEPLOY_BRANCH}...${deployed}?per_page=1`;
+  const response = await fetch(url, {
+    headers: {
+      "User-Agent": "flare-stack-blog",
+      Accept: "application/vnd.github+json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-  );
-
-  const location = response.headers.get("location");
-  const releaseUrl = location ? new URL(location, "https://github.com") : null;
-  const tag = releaseUrl
-    ? /\/releases\/tag\/([^/]+)$/.exec(releaseUrl.pathname)?.[1]
-    : undefined;
-  if (!releaseUrl || !tag) {
-    throw new Error(
-      `GitHub release page did not redirect to a tag: ${response.status}`,
-    );
+    redirect: "error",
+    signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT),
+  }).catch(() => null);
+  if (!response?.ok) {
+    // Unauthenticated API calls on Workers share a rate limit. The public feed
+    // contains recent commits on this branch only. Never send credentials to it.
+    return await fetchFromBranchFeed(deployed);
   }
 
-  return {
-    version: decodeURIComponent(tag),
-    releaseUrl: releaseUrl.toString(),
-  };
+  const comparison = ComparisonSchema.parse(await response.json());
+  const latest = comparison.base_commit.sha;
+  if (
+    comparison.merge_base_commit.sha !== deployed ||
+    (comparison.status === "identical") !== (latest === deployed)
+  ) {
+    throw new Error("GitHub could not confirm this deployment on the branch.");
+  }
+  return latest;
 }
 
-async function fetchLatestReleaseFromApi(
-  githubToken: string,
-): Promise<ApplicationRelease> {
-  const headers: Record<string, string> = {
-    "User-Agent": "flare-stack-blog",
-    Accept: "application/vnd.github+json",
-    "X-GitHub-Api-Version": "2022-11-28",
-    Authorization: `Bearer ${githubToken}`,
-  };
-
-  const response = await fetch(
-    `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`,
-    {
-      headers,
-      signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT),
+async function fetchFromBranchFeed(deployed: string) {
+  const response = await fetch(`${REPO_URL}/commits/${DEPLOY_BRANCH}.atom`, {
+    headers: {
+      "User-Agent": "flare-stack-blog",
+      Accept: "application/atom+xml",
     },
+    redirect: "error",
+    signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT),
+  });
+  if (!response.ok)
+    throw new Error(`GitHub commit feed error: ${response.status}`);
+  const xml = await response.text();
+  const commits = Array.from(
+    xml.matchAll(
+      /<entry>\s*<id>tag:github\.com,2008:Grit::Commit\/([a-f0-9]{40})<\/id>/g,
+    ),
+    (entry) => entry[1],
   );
-
-  if (!response.ok) {
-    const body = await response.text().catch(() => "");
-    throw new Error(
-      `GitHub API error: ${response.status} ${response.statusText}${body ? ` - ${body.slice(0, 500)}` : ""}`,
-    );
-  }
-
-  const data = GitHubReleaseSchema.parse(await response.json());
-  return {
-    version: data.tag_name,
-    releaseUrl: data.html_url,
-  };
-}
-
-function isNewer(latest: string, current: string) {
-  const latestParts = latest.slice(1).split(".").map(Number);
-  const currentParts = current.split(".").map(Number);
-
-  for (let i = 0; i < 3; i++) {
-    const lPart = latestParts[i] ?? 0;
-    const cPart = currentParts[i] ?? 0;
-    if (lPart > cPart) return true;
-    if (lPart < cPart) return false;
-  }
-  return false;
+  if (!commits.includes(deployed))
+    throw new Error("Deployment missing from recent branch history.");
+  return commits[0];
 }
 
 export const versionChecker = createVersionChecker({
-  getCurrentVersion: () => __APP_VERSION__,
-  fetchLatestRelease: (context) =>
-    fetchLatestReleaseFromGitHub(serverEnv(context.env).GITHUB_TOKEN),
+  getCurrentVersion: () => __APP_COMMIT__,
+  fetchLatestCommit: (context, deployed) =>
+    fetchLatestCommitFromGitHub(deployed, serverEnv(context.env).GITHUB_TOKEN),
 });
