@@ -70,6 +70,8 @@ jobs:
         run: bun scripts/sync-upgrade-runtime.ts
         env:
           UPGRADE_RUNTIME_MODE: production
+          AGENT_POST_TOKEN_SHA256: ${{ secrets.AGENT_POST_TOKEN_SHA256 }}
+          AGENT_POST_SSH_PUBLIC_KEY: ${{ secrets.AGENT_POST_SSH_PUBLIC_KEY }}
           INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

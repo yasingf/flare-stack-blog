@@ -60,6 +60,7 @@ import { Route as AdminSettingsMutedUsersRouteImport } from './routes/admin/sett
 import { Route as AdminSettingsNotificationsRouteImport } from './routes/admin/settings/notifications'
 import { Route as AdminSettingsSiteRouteImport } from './routes/admin/settings/site'
 import { Route as AdminUsersIndexRouteImport } from './routes/admin/users/index'
+import { Route as ApiAgentPostsRouteImport } from './routes/api.agent.posts'
 import { Route as ApiAuthSplatRouteImport } from './routes/api.auth.$'
 import { Route as AdminPostsEditIdRouteRouteImport } from './routes/admin/posts/edit.$id/route'
 import { Route as AdminPostsEditIdIndexRouteImport } from './routes/admin/posts/edit.$id/index'
@@ -323,6 +324,11 @@ const AdminUsersIndexRoute = AdminUsersIndexRouteImport.update({
   path: '/users/',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const ApiAgentPostsRoute = ApiAgentPostsRouteImport.update({
+  id: '/api/agent/posts',
+  path: '/api/agent/posts',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/$',
   path: '/$',
@@ -393,6 +399,7 @@ export interface FileRoutesByFullPath {
   '/admin/settings/muted-users': typeof AdminSettingsMutedUsersRoute
   '/admin/settings/notifications': typeof AdminSettingsNotificationsRoute
   '/admin/settings/site': typeof AdminSettingsSiteRoute
+  '/api/agent/posts': typeof ApiAgentPostsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/admin/friend-links/': typeof AdminFriendLinksIndexRoute
   '/admin/guitar-tabs/': typeof AdminGuitarTabsIndexRoute
@@ -445,6 +452,7 @@ export interface FileRoutesByTo {
   '/admin/settings/muted-users': typeof AdminSettingsMutedUsersRoute
   '/admin/settings/notifications': typeof AdminSettingsNotificationsRoute
   '/admin/settings/site': typeof AdminSettingsSiteRoute
+  '/api/agent/posts': typeof ApiAgentPostsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/admin/friend-links': typeof AdminFriendLinksIndexRoute
   '/admin/guitar-tabs': typeof AdminGuitarTabsIndexRoute
@@ -503,6 +511,7 @@ export interface FileRoutesById {
   '/admin/settings/muted-users': typeof AdminSettingsMutedUsersRoute
   '/admin/settings/notifications': typeof AdminSettingsNotificationsRoute
   '/admin/settings/site': typeof AdminSettingsSiteRoute
+  '/api/agent/posts': typeof ApiAgentPostsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/admin/friend-links/': typeof AdminFriendLinksIndexRoute
   '/admin/guitar-tabs/': typeof AdminGuitarTabsIndexRoute
@@ -560,6 +569,7 @@ export interface FileRouteTypes {
     | '/admin/settings/muted-users'
     | '/admin/settings/notifications'
     | '/admin/settings/site'
+    | '/api/agent/posts'
     | '/api/auth/$'
     | '/admin/friend-links/'
     | '/admin/guitar-tabs/'
@@ -612,6 +622,7 @@ export interface FileRouteTypes {
     | '/admin/settings/muted-users'
     | '/admin/settings/notifications'
     | '/admin/settings/site'
+    | '/api/agent/posts'
     | '/api/auth/$'
     | '/admin/friend-links'
     | '/admin/guitar-tabs'
@@ -669,6 +680,7 @@ export interface FileRouteTypes {
     | '/admin/settings/muted-users'
     | '/admin/settings/notifications'
     | '/admin/settings/site'
+    | '/api/agent/posts'
     | '/api/auth/$'
     | '/admin/friend-links/'
     | '/admin/guitar-tabs/'
@@ -696,6 +708,7 @@ export interface RootRouteChildren {
   ApiAuthRoute: typeof ApiAuthRouteWithChildren
   ApiSendRoute: typeof ApiSendRoute
   ImagesSplatRoute: typeof ImagesSplatRoute
+  ApiAgentPostsRoute: typeof ApiAgentPostsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1057,6 +1070,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminUsersIndexRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/api/agent/posts': {
+      id: '/api/agent/posts'
+      path: '/api/agent/posts'
+      fullPath: '/api/agent/posts'
+      preLoaderRoute: typeof ApiAgentPostsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/$'
@@ -1275,6 +1295,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthRoute: ApiAuthRouteWithChildren,
   ApiSendRoute: ApiSendRoute,
   ImagesSplatRoute: ImagesSplatRoute,
+  ApiAgentPostsRoute: ApiAgentPostsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

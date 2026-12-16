@@ -1,0 +1,161 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Yasin’s Blog · 文章投稿",
+    "version": "1.0.0",
+    "description": "只允许提交 Markdown 草稿。使用专用 Bearer Token。首次接入可设置 dryRun 为 true。"
+  },
+  "servers": [
+    {
+      "url": "https://blog.yasing.top"
+    }
+  ],
+  "paths": {
+    "/api/agent/posts": {
+      "post": {
+        "operationId": "submitBlogDraft",
+        "summary": "提交一篇博客草稿",
+        "description": "仅新建草稿，不能发布、覆盖、删除或读取文章。JSON 请求体最大 256 KiB。",
+        "security": [
+          {
+            "draftToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "同一次投稿重试时复用同一个 UUID，15 分钟内阻止重复写入。",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["title", "markdown"],
+                "additionalProperties": false,
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "文章标题"
+                  },
+                  "markdown": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100000,
+                    "description": "Markdown 正文，建议省略重复的文章标题。"
+                  },
+                  "summary": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "description": "可选摘要"
+                  },
+                  "dryRun": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "设为 true 时仅验证，不写入草稿。"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "试运行通过，未写入。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["dryRun", "blocks", "localImageCount"],
+                  "properties": {
+                    "dryRun": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "blocks": {
+                      "type": "integer"
+                    },
+                    "localImageCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "保留为文本的本地图片数"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "草稿已创建，编辑链接需要登录后台。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["id", "status", "editUrl", "localImageCount"],
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": ["draft"]
+                    },
+                    "editUrl": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "localImageCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "保留为文本的本地图片数"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式或 UUID 有误。"
+          },
+          "401": {
+            "description": "缺少有效的投稿凭据。"
+          },
+          "409": {
+            "description": "请求编号已使用，请先核对后台草稿。"
+          },
+          "413": {
+            "description": "请求体超出 256 KiB。"
+          },
+          "415": {
+            "description": "需要 application/json。"
+          },
+          "422": {
+            "description": "字段或 Markdown 有误。"
+          },
+          "429": {
+            "description": "请求过于频繁。"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "draftToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "博客投稿专用 Token"
+      }
+    }
+  }
+}

@@ -97,6 +97,8 @@ jobs:
           GITHUB_CLIENT_SECRET: ${{ secrets.GH_CLIENT_SECRET }}
           GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
           TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+          AGENT_POST_TOKEN_SHA256: ${{ secrets.AGENT_POST_TOKEN_SHA256 }}
+          AGENT_POST_SSH_PUBLIC_KEY: ${{ secrets.AGENT_POST_SSH_PUBLIC_KEY }}
           UMAMI_WEBSITE_ID: ${{ vars.VITE_UMAMI_WEBSITE_ID }}
           UMAMI_SRC: ${{ secrets.UMAMI_SRC }}
           UMAMI_API_KEY: ${{ secrets.UMAMI_API_KEY }}

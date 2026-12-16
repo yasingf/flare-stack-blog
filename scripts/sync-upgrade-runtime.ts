@@ -37,6 +37,8 @@ for (const key of ["GITHUB_TOKEN", "TURNSTILE_SECRET_KEY"]) {
   if (value) values[key] = value;
 }
 for (const key of [
+  "AGENT_POST_TOKEN_SHA256",
+  "AGENT_POST_SSH_PUBLIC_KEY",
   "INDEXNOW_KEY",
   "UMAMI_WEBSITE_ID",
   "UMAMI_SRC",
